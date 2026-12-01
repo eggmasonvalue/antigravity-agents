@@ -33,11 +33,11 @@ Protecting Turn 20 matters more than optimizing Turn 0 alone. Both `clean` and `
 
 A lean Turn-0 prompt isn't token-golf for its own sake—**it's about *how* it's made lean**:
 
-- **Zero tool overlap**: Pruning 5 competing orchestration/subagent tools (`invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `swarm`) plus UI-only noise (`ask_question`, `schedule`) eliminates decision ambiguity so the model reaches for the right primitive immediately.
+- **Zero tool overlap**: Pruning 5 competing orchestration/subagent tools (`invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `swarm`) plus UI-only noise (`ask_question`, `schedule`, `update_steps`) eliminates decision ambiguity so the model reaches for the right primitive immediately.
 - **No prescriptive system-prompt bloat**: Dropping redundant XML boilerplate and built-in skills leaves high signal-to-noise without stripping what actually matters on your daily driver (`AGENTS.md`/`GEMINI.md`, workspace/user skills, MCP servers).
 - **Zero accidental global pollution**: `clean` (`subagent: false`) and its private bundle (`worker.md` and skills inside `~/.gemini/config/agents/clean/`) never bleed into the Default agent or `bare`. Only `bare` is intentionally exposed as `subagent: true` (`DR-008`) so Default sessions—including surfaces like mobile Remote Control where custom main agents aren't selectable—get a ~2k-token read-write worker on tap.
 
-### Turn-0 Baseline (`agy v1.5.14`)
+### Turn-0 Baseline (`agy v1.5.21`)
 
 ```bash
 # Verify programmatically on your own machine:
@@ -48,11 +48,11 @@ agy --agent bare  --output-format json -p "Output 'PONG' and nothing else"
 
 | Agent Profile | Turn-0 Base Tokens | Delta vs. Default | Role & Composition |
 | :--- | :---: | :---: | :--- |
-| **Default Antigravity** | `8,676` tokens | Baseline | 14 built-in tools + 11 XML prompt sections + built-in skills & subagents |
-| **`clean`** *(Primary)* | **`4,401` tokens** | **-4,275 (-49.3%)** | 6 core tools + `run_workflow`; full rules/skills/MCP; private `worker`, `run-workflow`, & `agy-subagents` |
-| **`bare`** *(Companion)* | **`2,019` tokens** | **-6,657 (-76.7%)** | 6 core tools; `excludeDefaultComponents: true` + `inheritMcp: false`; headless/CI/workers/solo runway |
+| **Default Antigravity** | `11,381` tokens | Baseline | 15 built-in tools + 10 XML prompt sections + 6 built-in skills + active user skills/plugins & subagents |
+| **`clean`** *(Primary)* | **`6,535` tokens** | **-4,846 (-42.6%)** | 6 core tools + `run_workflow`; full rules/skills/MCP; private `worker`, `run-workflow`, & `agy-subagents` |
+| **`bare`** *(Companion)* | **`2,134` tokens** | **-9,247 (-81.2%)** | 6 core tools; `excludeDefaultComponents: true` + `inheritMcp: false`; headless/CI/Default subagent/solo runway |
 
-*(Run `/context` inside any interactive session to inspect your live breakdown. `bare`'s ~2k footprint also reflects the per-child baseline of `clean`'s private `worker`.)*
+*(Run `/context` inside any interactive session to inspect your live breakdown. Default and `clean` both inherit your installed global skills/plugins/MCP, so absolute totals scale with your setup—the **`-4,846` token** Default→`clean` built-in cut and **`2,134` token** `bare`/`worker` baseline are environment-independent.)*
 
 ### Deep-Dive Documentation & Visualizer
 
@@ -68,8 +68,8 @@ agy --agent bare  --output-format json -p "Output 'PONG' and nothing else"
 A full Antigravity citizen that keeps workspace rules (`AGENTS.md`/`GEMINI.md`), user/workspace skills, and MCP servers while pruning overlapping delegation tools and built-in noise.
 
 - **Tools Kept (7)**: `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`, `run_workflow`.
-- **Tools Pruned (7)**: `invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `swarm`, `schedule`, `ask_question`.
-- **Prompt & Skills Trimmed**: Automatically drops `<identity>`, `<conversation_transcript>`, `<work_efficiently>`, `<slash_commands>`, `<subagents>`, and built-in skills (`agy-customizations`, `antigravity-guide`, `run-workflow`, `swarm_monitor`, `swarm_pane`).
+- **Tools Pruned (8)**: `invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `swarm`, `schedule`, `ask_question`, `update_steps`.
+- **Prompt & Skills Trimmed**: Automatically drops `<identity>`, `<conversation_transcript>`, `<slash_commands>`, `<subagents>`, and built-in skills (`agy-customizations`, `antigravity-guide`, `conversations`, `run-workflow`, `swarm_monitor`, `swarm_pane`).
 - **Privately Scoped Bundle** (`~/.gemini/config/agents/clean/`):
   - **`worker.md`** (`mainAgent: false`, `subagent: true`, `excludeDefaultComponents: true`, `inheritMcp: false`): Lean leaf worker (~2k Turn-0 tokens/child) invoked via `run_workflow(..., type_name="worker")`.
   - **`skills/run-workflow/SKILL.md`**: Concise workflow reference covering deterministic Python + `worker` patterns, `parallel`/`pipeline`, stateful multi-turn workers, isolated worktrees (`workspace="branch"`), and explicit worker briefing rules.

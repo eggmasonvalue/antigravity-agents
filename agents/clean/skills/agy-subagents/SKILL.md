@@ -14,12 +14,12 @@ Target `--agent bare` for self-contained subtasks (~2k Turn-0 tokens) or `--agen
 
 ---
 
-## 1. CLI Capability & Parameter Matrix (`agy v1.5.14`)
+## 1. CLI Capability & Parameter Matrix (`agy v1.5.21`)
 
 ### Invocation & Session State
 - `-p, --print "<prompt>"`: Run a single prompt non-interactively to completion.
 - `--agent <name>`: Target agent persona (`bare` for ultra-lean leaf workers; `clean` for rules/skills-aware workers).
-- `--conversation <id>`: Continue an existing session by `conversation_id`, retaining accumulated context.
+- `--conversation <id>` (aliases `-r`, `--resume`): Continue an existing session by `conversation_id`, retaining accumulated context (exits non-zero if `<id>` does not exist in `v1.5.20+`).
 - `-c, --continue`: Continue the most recent session.
 
 ### Output, Streaming & Observability
