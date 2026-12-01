@@ -1,8 +1,8 @@
 ---
 name: bare
-description: Bare-metal, zero-boilerplate execution agent for headless automation, CLI workers, and maximum context runway.
+description: Bare-metal read-write executor (~2k Turn-0 tokens; no MCP, skills, or repo rules inherited). Ideal for headless/CI runs, solo runway, or lean subagent/workflow workers—include explicit paths and relevant conventions in the brief.
 mainAgent: true
-subagent: false
+subagent: true
 model: inherit
 excludeDefaultComponents: true
 inheritMcp: false

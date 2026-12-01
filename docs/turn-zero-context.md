@@ -499,7 +499,7 @@ Available subagents:
 
 - **Context Discipline**: Tool outputs and replies persist in history across turns. `run_command` runs unpaged (`PAGER=cat`) and truncates past ~10 KB (dropping the middle, saving full output to a file), so prefer bounded or quiet commands (`git log -n`, `rg -l`, summary flags) without hiding errors or breaking exit codes. Avoid pasting code blocks, raw diffs, or full recaps of edits already written to disk unless asked.
 - **Execution Efficiency**: Batch independent reads, searches, and edits in parallel in a single step, and chain related shell commands into one `run_command` call.
-- **Delegation**: Use `run_workflow` (reading the `run-workflow` skill first, with `type_name="worker"`) for parallel fan-out, staged pipelines, isolated worktree edits, or structured aggregation. Use the `agy-subagents` skill only when you need a steerable CLI session (`--conversation`, `--input-format stream-json`) or explicit `--model`/`--effort`/`--sandbox` flags.
+- **Workflow-First Orchestration**: Handle quick 1–2 step targeted reads, searches, or edits directly. Proactively use `run_workflow` (reading the `run-workflow` skill first, with `type_name="worker"`) whenever work spans multi-step codebase exploration, reading many files, chained verify/fix loops, deterministic Python filtering alongside worker calls, parallel fan-out, staged pipelines, or isolated worktree edits—collapsing multi-turn round-trips and repeated prefix reads into one call while shielding main context from intermediate output. Use the `agy-subagents` skill when a niche session needs a steerable, durable CLI session (`--conversation`, `--input-format stream-json`) or explicit `--model`/`--effort`/`--sandbox` flags.
 ```
 
 ### `bare` (`agents/bare.md`)
