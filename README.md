@@ -1,17 +1,43 @@
 # Antigravity Agents
 
-> **Cut Turn-0 overhead by up to ~78% and keep multi-turn context lean with a zero-overlap, workflow-first Antigravity harness.**
+> **A workflow-first, context-disciplined Antigravity harness built for ambitious, long-running engineering sessions.**
 
-Modern frontier models don't need walls of prescriptive boilerplate or overlapping delegation tools—they need clean context windows and sharp, non-overlapping primitives. Every default Google Antigravity session injects **~9,600 input tokens** of built-in tool schemas (including 5 overlapping orchestration tools and UI widgets), built-in skill manifests, and redundant prompt sections before your first message—and unconstrained shell output can compound that cost rapidly over a multi-turn session.
+Long-running coding sessions don't break down because frontier models lack capability—they break down because noisy harnesses burn through context and round-trips. Every sequential tool turn re-sends the growing conversation prefix, dumps raw intermediate output into history, and forces the model to navigate overlapping delegation tools and walls of prescriptive system-prompt boilerplate.
 
-This repository provides two purpose-built, context-disciplined custom agents—**`clean`** and **`bare`**—retaining all native Google Antigravity OAuth subscription benefits:
-
-- **`clean`** — Your daily-driver interactive software engineering agent & programmable workflow orchestrator. Keeps full workspace awareness (`AGENTS.md`/`GEMINI.md`, skills, MCP), replaces overlapping native subagent tools with **`run_workflow`** as the single first-class orchestration primitive, and privately bundles its own bare **`worker`** plus scoped skills with **zero global pollution**.
-- **`bare`** — Bare-metal leaf executor (`excludeDefaultComponents: true`, `inheritMcp: false`) stripped to the 6 core tools and ~160 tokens of operational principles. Built for headless `-p` / CI automation, CLI subagent workers, and maximum solo context runway.
+This repository ships a clean, opinionated Antigravity (`agy`) agent setup—retaining all native Google Antigravity OAuth subscription benefits—centered on **`clean`** (your primary workflow-first daily driver) alongside **`bare`** (a companion bare-metal leaf executor for headless/CI runs and maximum solo runway).
 
 ---
 
-### Turn-0 Benchmark (`agy v1.5.17`)
+## Why Workflow-First?
+
+Inspired by codemode-style execution, **`clean`** treats **`run_workflow`** as its single native orchestration primitive:
+
+- **Fewer round-trips, cleaner main context**: Instead of chaining exploratory searches, multi-file reads, and verify/fix loops across 10 sequential LLM turns—each paying a progressively larger prefix read and polluting history—`clean` executes a Python workflow script in **one call**. Deterministic local Python (`subprocess`, `pathlib`, `json`, `re`) handles discovery and filtering alongside spawned workers, returning only compact, schema-validated results (`finish`) to the main session.
+- **Compounding worker economics (workflow vs. native subagents)**: Replacing 4 overlapping native subagent tools (~1,200+ Turn-0 tokens) with 1 `run_workflow` tool (~395 tokens) removes delegation ambiguity—and every child spawned via `clean`'s private `type_name="worker"` boots at **~2k tokens** instead of the default agent's **~8.7k tokens**. That saves ~6.6k tokens per child (~130k+ tokens across a 20-worker fan-out), which adds up fast on multi-worker tasks.
+- **Full-featured CLI escape hatch (`agy-subagents`)**: Privately scoped to `clean`, ready whenever a niche session genuinely needs a steerable, durable CLI session (`--conversation`, `--input-format stream-json`) or explicit `--model`, `--effort`, or `--sandbox` flags.
+- **Tracking `call_tool` readiness**: `agy`'s `run_workflow` runtime does not yet expose a default `call_tool` allowlist for programmatic harness/MCP tool chaining (see `DR-008`). Today `clean` pairs local Python with lean `worker` agents, and the maintenance runbook tracks `call_tool` on every upgrade so programmatic tool chaining plugs straight in once upstream turns it on.
+
+---
+
+## Through-Session Context Discipline
+
+Protecting Turn 20 matters more than optimizing Turn 0 alone. Both `clean` and `bare` guard the live context window throughout a session:
+
+- **Bounding `run_command` output**: `agy` runs shell commands unpaged (`PAGER=cat`) and truncates past ~10 KB (~2.5k–3k tokens), dropping the middle and saving the full stream to disk. Both agents prefer bounded or quiet native flags (`git log -n`, `rg -l`, summary flags) without hiding errors or breaking exit codes.
+- **No redundant chat dumps**: Avoid pasting code blocks, raw diffs, or full recaps of edits already written to disk unless asked—every echoed diff stays in history and gets re-read on every turn that follows.
+- **Tight direct execution**: For quick 1–2 step lookups or targeted edits that don't warrant a workflow, batch independent reads/edits in parallel and chain related shell commands into one `run_command` call.
+
+---
+
+## Why the Lean Turn-0 Baseline Matters
+
+A lean Turn-0 prompt isn't token-golf for its own sake—**it's about *how* it's made lean**:
+
+- **Zero tool overlap**: Pruning 5 competing orchestration/subagent tools (`invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `swarm`) plus UI-only noise (`ask_question`, `schedule`, `update_steps`) eliminates decision ambiguity so the model reaches for the right primitive immediately.
+- **No prescriptive system-prompt bloat**: Dropping redundant XML boilerplate and built-in skills leaves high signal-to-noise without stripping what actually matters on your daily driver (`AGENTS.md`/`GEMINI.md`, workspace/user skills, MCP servers).
+- **Zero accidental global pollution**: `clean` (`subagent: false`) and its private bundle (`worker.md` and skills inside `~/.gemini/config/agents/clean/`) never bleed into the Default agent or `bare`. Only `bare` is intentionally exposed as `subagent: true` (`DR-009`) so Default sessions—including surfaces like mobile Remote Control where custom main agents aren't selectable—get a ~2k-token read-write worker on tap.
+
+### Turn-0 Baseline (`agy v1.5.21`)
 
 ```bash
 # Verify programmatically on your own machine:
@@ -20,37 +46,51 @@ agy --agent clean --output-format json -p "Output 'PONG' and nothing else"
 agy --agent bare  --output-format json -p "Output 'PONG' and nothing else"
 ```
 
-| Agent Configuration | Turn-0 Base Tokens | Context Tax Reduction | Architecture & Role |
+| Agent Profile | Turn-0 Base Tokens | Delta vs. Default | Role & Composition |
 | :--- | :---: | :---: | :--- |
-| **Default Antigravity Agent** | `9,620` tokens | Baseline | 15 built-in tools + 11 XML prompt sections + built-in skills & subagents |
-| **`clean`** | **`4,621` tokens** | **-4,999 tokens (~52.0% cut)** | 7 non-overlapping tools (6 core + `run_workflow`); full rules/skills/MCP; privately scoped `worker`, `run-workflow`, & `agy-subagents` |
-| **`bare`** | **`2,134` tokens** | **-7,486 tokens (~77.8% cut)** | 6 leaf tools; `excludeDefaultComponents: true` + `inheritMcp: false`; zero boilerplate for headless/CI/workers/solo runway |
+| **Default Antigravity** | `11,381` tokens | Baseline | 15 built-in tools + 10 XML prompt sections + 6 built-in skills + active user skills/plugins & subagents |
+| **`clean`** *(Primary)* | **`6,535` tokens** | **-4,846 (-42.6%)** | 6 core tools + `run_workflow`; full rules/skills/MCP; private `worker`, `run-workflow`, & `agy-subagents` |
+| **`bare`** *(Companion)* | **`2,134` tokens** | **-9,247 (-81.2%)** | 6 core tools; `excludeDefaultComponents: true` + `inheritMcp: false`; headless/CI/Default subagent/solo runway |
 
-*(Run `/context` inside any interactive session to inspect your live breakdown.)*
+*(Run `/context` inside any interactive session to inspect your live breakdown. Default and `clean` both inherit your installed global skills/plugins/MCP, so absolute totals scale with your setup—the **`-4,846` token** Default→`clean` built-in cut and **`2,134` token** `bare`/`worker` baseline are environment-independent.)*
 
----
+### Deep-Dive Documentation & Visualizer
 
-## Beyond Turn 0: Through-Session Savings
-
-Turn-0 savings only matter if you don't immediately burn them on Turn 2. Both profiles compound savings across the full session in three ways:
-
-- **Bounding `run_command` and chat dumps (`Context Discipline`)**: Every tool output and reply stays in history and is re-processed on every subsequent turn. `run_command` executes unpaged (`PAGER=cat`) and truncates past ~10 KB (~2.5k–3k tokens), dropping the middle of the output and saving the full stream to disk. Preferring bounded or quiet commands (`git log -n`, `rg -l`, summary flags—without hiding errors or breaking exit codes) and avoiding pasting code blocks or raw diffs of edits already written to disk prevents redundant output from wiping out Turn-0 gains.
-- **Fewer round-trips (`Execution Efficiency`)**: Batching independent reads/edits in parallel and chaining shell commands reduces how many times the growing conversation history is re-sent.
-- **Compounding fan-out savings (`run_workflow` + bare `worker`)**: Every child agent spawned by `clean`'s `run_workflow` runs on the bare `worker` (~2.1k Turn-0 tokens) instead of the ~9.6k-token default agent—saving ~7.5k tokens per child (~150k+ tokens in a 20-worker fan-out) while keeping intermediate traces out of the parent context.
+- 🧭 **[Philosophy & Decision Records](docs/decisions.md)**: Core philosophy, upgrade evaluation rubric, and architectural decision log (`DR-001`–`DR-009`) with revisit triggers.
+- 📄 **[Turn-0 Context Specification](docs/turn-zero-context.md)**: Verbatim dump and token accounting for all built-in tool schemas and system prompt XML blocks.
+- 🎨 **[Interactive Turn-0 Overlay](https://eggmasonvalue.github.io/antigravity-agents/)** ([`docs/index.html`](docs/index.html)): Interactive visualizer comparing verbatim Turn-0 context across `Default`, `clean`, and `bare`.
 
 ---
 
-## 🔍 Verbatim Turn-0 Context, Decisions & Subsets
+## Included Agents
 
-Both custom agents are strict functional subsets of the `agy v1.5.17` runtime context:
+### 1. `clean` — Primary Daily Driver & Workflow Orchestrator
+A full Antigravity citizen that keeps workspace rules (`AGENTS.md`/`GEMINI.md`), user/workspace skills, and MCP servers while pruning overlapping delegation tools and built-in noise.
 
-- 📄 **[Turn-0 Context Specification](docs/turn-zero-context.md)**: Verbatim dump and token accounting for all 15 tool parameter schemas and 11 system prompt XML blocks.
-- 🧭 **[Philosophy & Decision Records](docs/decisions.md)**: Upgrade evaluation rubric and architectural decision log (`DR-001`–`DR-007`) with revisit triggers.
-- 🎨 **[Interactive Turn-0 Overlay](https://eggmasonvalue.github.io/antigravity-agents/)** ([`docs/index.html`](docs/index.html)): Interactive visualizer with segmented toggles to compare verbatim Turn-0 context across `Default`, `clean`, and `bare`.
+- **Tools Kept (7)**: `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`, `run_workflow`.
+- **Tools Pruned (8)**: `invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `swarm`, `schedule`, `ask_question`, `update_steps`.
+- **Prompt & Skills Trimmed**: Automatically drops `<identity>`, `<conversation_transcript>`, `<slash_commands>`, `<subagents>`, and built-in skills (`agy-customizations`, `antigravity-guide`, `conversations`, `run-workflow`, `swarm_monitor`, `swarm_pane`).
+- **Privately Scoped Bundle** (`~/.gemini/config/agents/clean/`):
+  - **`worker.md`** (`mainAgent: false`, `subagent: true`, `excludeDefaultComponents: true`, `inheritMcp: false`): Lean leaf worker (~2k Turn-0 tokens/child) invoked via `run_workflow(..., type_name="worker")`.
+  - **`skills/run-workflow/SKILL.md`**: Concise workflow reference covering deterministic Python + `worker` patterns, `parallel`/`pipeline`, stateful multi-turn workers, isolated worktrees (`workspace="branch"`), and explicit worker briefing rules.
+  - **`skills/agy-subagents/SKILL.md`**: Full-featured CLI orchestration escape hatch for steerable, durable sessions (`--conversation`, `--input-format stream-json`) or explicit `--model`/`--effort`/`--sandbox` flags (targeting `--agent bare`).
+
+> [!NOTE]
+> **Per-Agent Scoping (`agy v1.3.1+`)**: Antigravity resolves relative `skills:` and `agents:` paths against the custom agent's directory (`~/.gemini/config/agents/clean/`). Co-locating `worker.md`, `skills/run-workflow/`, and `skills/agy-subagents/` inside `clean/` scopes them strictly to `clean` with **zero bleed** into Default or `bare`. Both private skills also set `disable-slash-command: true` to keep your `/` menu clean.
+
+### 2. `bare` — Companion Bare-Metal Executor & Default Subagent
+A stripped, deterministic execution substrate (`mainAgent: true`, `subagent: true`, `excludeDefaultComponents: true`, `inheritMcp: false`)—the standalone counterpart to `clean`'s private `worker`. Drops all built-in XML blocks and replaces only load-bearing operational mechanics (`pwd` path grounding, async no-polling, parallel/chained batching, context discipline).
+
+- **Tools Kept (6)**: `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`.
+- **Best For**:
+  - Lean ~2k-token read-write subagent/workflow worker inside Default Antigravity sessions (`invoke_subagent` / `run_workflow`—especially handy on surfaces like mobile Remote Control that only launch the Default agent).
+  - Headless `-p` / CI automation and `--json-schema` structured extraction.
+  - Ultra-lean CLI worker target for `agy-subagents` (`agy --agent bare -p ...`).
+  - Maximum solo context runway with zero ambient prompt bias.
 
 ---
 
-## ⚡ 1-Line Installation
+## ⚡ Installation
 
 ### Linux / macOS
 ```bash
@@ -62,61 +102,28 @@ curl -fsSL https://raw.githubusercontent.com/eggmasonvalue/antigravity-agents/ma
 irm https://raw.githubusercontent.com/eggmasonvalue/antigravity-agents/main/scripts/install.ps1 | iex
 ```
 
-*(Upgrading from `v0.1`/`v0.2`? The installer automatically removes legacy `better-agy.md`, `lean-agy.md`, and the old global `skills/agy-subagents/` directory so nothing pollutes your Default agent.)*
-
----
-
-## Included Agents
-
-### 1. `clean` (Daily Driver + Programmable Workflows)
-A full Antigravity citizen that drops built-in noise and overlapping delegation tools while retaining workspace rules (`AGENTS.md`/`GEMINI.md`), user/workspace skills, and MCP servers.
-
-- **Tools Kept (7)**: `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`, `run_workflow`.
-- **Pruned (8)**: `invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `swarm`, `schedule`, `ask_question`, `update_steps`.
-- **Prompt & Skills Trimmed**: Automatically drops `<identity>`, `<conversation_transcript>`, `<work_efficiently>`, `<slash_commands>`, `<subagents>`, and all built-in skills (`agy-customizations`, `antigravity-guide`, `conversations`, `run-workflow`, `swarm_monitor`, `swarm_pane`).
-- **Privately Scoped Bundle** (`~/.gemini/config/agents/clean/`):
-  - **`worker.md`** (`mainAgent: false`, `subagent: true`, `excludeDefaultComponents: true`, `inheritMcp: false`): A bare-metal leaf worker (~2.1k tokens/child) invoked via `run_workflow(..., type_name="worker")`. In a 20-agent parallel fan-out, this saves ~150,000+ input tokens compared to the default agent's `type_name="self"`.
-  - **`skills/run-workflow/SKILL.md`**: Concise workflow primitive guide instructing `clean` to target `type_name="worker"` and brief workers explicitly with paths and relevant repo rules.
-  - **`skills/agy-subagents/SKILL.md`**: On-demand CLI orchestration skill for steerable `--conversation` / `--input-format stream-json` runs or explicit `--model`/`--effort`/`--sandbox` flags (targeting `--agent bare`).
-
-> [!NOTE]
-> **Per-Agent Scoping in `agy v1.3.1+`**: Antigravity resolves relative `skills:` and `agents:` paths against the custom agent's own directory (`~/.gemini/config/agents/clean/`). Co-locating `worker.md`, `skills/run-workflow/`, and `skills/agy-subagents/` inside `clean/` scopes them strictly to `clean` with **zero bleed** into the Default agent or `bare`. Both private skills also set `disable-slash-command: true` to keep your `/` menu clean.
-
-### 2. `bare` (Bare-Metal Pure Executor)
-An ultra-minimal, deterministic execution substrate using `excludeDefaultComponents: true` and `inheritMcp: false`. Strips all built-in XML sections (`<user_information>`, `<user_rules>`, `<skills>`, `<artifacts>`, `<communication_style>`, `<messaging>`, `<guidelines>`) and replaces only the load-bearing operational mechanics in ~180 tokens (`pwd` path grounding, async no-polling, parallel/chained batching, context discipline).
-
-- **Tools Kept (6)**: `read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`.
-- **Ideal For**:
-  - Headless `-p` / CI scripts and `--json-schema` structured extraction.
-  - Ultra-cheap leaf worker target for `agy-subagents` (`agy --agent bare -p ...`).
-  - Maximum-runway solo debugging and large refactors with zero ambient prompt bias.
-
----
-
-## Maintainer Skill
-
-### `agent-maintenance` (Repo-Local)
-Located in [`.agents/skills/agent-maintenance/SKILL.md`](.agents/skills/agent-maintenance/SKILL.md) (not installed globally). Audits live tool declarations, frontmatter behavior, scoping isolation, end-to-end workflow smoke tests, Turn-0 benchmarks, and docs sync after `agy` upgrades.
+*(Upgrading from `v0.1`/`v0.2`? The installer automatically removes legacy `better-agy.md`, `lean-agy.md`, and the old global `skills/agy-subagents/` directory.)*
 
 ---
 
 ## Usage
 
-Launch directly as your primary session agent:
 ```bash
-# Daily-driver coding & programmable workflows
+# Primary daily-driver & workflow orchestrator
 agy --agent clean
 
-# Bare-metal solo / headless / scripted execution
+# Companion bare-metal solo / headless / scripted execution
 agy --agent bare
 agy --agent bare --output-format json -p "Audit the staged git diff for bugs."
 ```
+
 Or switch between `clean` and `bare` via the interactive `/agents` panel inside the CLI.
 
 ---
 
-## Local Development & Testing
+## Maintainer Skill & Local Development
 
-Install from a local checkout:
-- **Linux / macOS**: `./scripts/install.sh --local`
-- **Windows**: `.\scripts\install.ps1 -Local`
+- **`agent-maintenance`** ([`.agents/skills/agent-maintenance/SKILL.md`](.agents/skills/agent-maintenance/SKILL.md), repo-local, not installed globally): Audits live tool declarations, `run_workflow`/`call_tool` capabilities, frontmatter behavior, scoping isolation, end-to-end workflow smoke tests, Turn-0 baselines, and doc sync after `agy` upgrades.
+- **Install from a local checkout**:
+  - **Linux / macOS**: `./scripts/install.sh --local`
+  - **Windows**: `.\scripts\install.ps1 -Local`

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigravity CLI v1.5.17 — Verbatim Turn-0 Context &amp; Subsets</title>
+  <title>Antigravity CLI v1.5.21 — Verbatim Turn-0 Context &amp; Subsets</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,14 +297,14 @@
   <header class="top-bar">
     <div class="top-container">
       <div class="title-block">
-        <h1>ANTIGRAVITY v1.5.17 &mdash; VERBATIM TURN-0 CONTEXT SPECIFICATION</h1>
+        <h1>ANTIGRAVITY v1.5.21 &mdash; VERBATIM TURN-0 CONTEXT SPECIFICATION</h1>
         <p>Raw prompt text &amp; parameter schemas with custom agent subset overlays</p>
       </div>
 
       <div class="controls-row">
         <div class="overlay-controls">
-          <button class="overlay-btn active" data-mode="all" onclick="setOverlay('all')">Default (9,620)</button>
-          <button class="overlay-btn" data-mode="clean" onclick="setOverlay('clean')">clean (4,621)</button>
+          <button class="overlay-btn active" data-mode="all" onclick="setOverlay('all')">Default (11,381)</button>
+          <button class="overlay-btn" data-mode="clean" onclick="setOverlay('clean')">clean (6,535)</button>
           <button class="overlay-btn" data-mode="bare" onclick="setOverlay('bare')">bare (2,134)</button>
         </div>
 
@@ -313,7 +313,7 @@
       </div>
 
       <div class="token-ticker">
-        Active Tokens: <span class="token-val" id="token-count">9,620</span>
+        Active Tokens: <span class="token-val" id="token-count">11,381</span>
         <span id="reduction-pct" style="color: var(--text-muted); margin-left: 6px;">(Baseline)</span>
       </div>
     </div>
@@ -438,8 +438,8 @@
     "properties": {
       "CommandLine": { "type": "STRING", "description": "The exact command line string to execute." },
       "WaitMsBeforeAsync": { "type": "INTEGER", "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000)." },
-      "NotificationTimeoutSeconds": { "type": "INTEGER", "description": "Optional wakeup duration (in seconds) after WaitMsBeforeAsync if the command is still running." },
       "IsDaemon": { "type": "BOOLEAN", "description": "Set to true for long-running support processes (dev servers, file watchers, tunnels)." },
+      "NotificationTimeoutSeconds": { "type": "INTEGER", "description": "Optional duration (in seconds) after WaitMsBeforeAsync before notifying that a running command is still active." },
       "toolSummary": { "type": "STRING", "description": "Brief 2-5 word noun phrase describing the command task." }
     },
     "required": ["CommandLine", "toolSummary", "WaitMsBeforeAsync"]
@@ -518,7 +518,7 @@
 }</pre>
         </details>
 
-        <!-- Pruned 8 Tools (default only) -->
+        <!-- Pruned 7 Tools (default only) -->
         <details class="context-block" data-tiers="default">
           <summary class="block-header">
             <div class="block-title-group">
@@ -713,18 +713,17 @@
           </summary>
           <pre class="code-view">{
   "name": "update_steps",
-  "description": "Shows the user a live checklist of the steps you are carrying out (3 to 12 steps, replaced on each call, with per-step narration and final all-done call).",
+  "description": "Shows the user a live checklist of the steps you are carrying out (3 to 12 distinct steps).",
   "parameters": {
     "type": "OBJECT",
     "properties": {
       "steps": {
         "type": "ARRAY",
-        "description": "The full ordered list of steps (at most 12). Replaces any previous list.",
         "items": {
           "type": "OBJECT",
           "properties": {
-            "status": { "type": "STRING", "enum": ["pending", "in_progress", "done", "skipped", "failed"] },
-            "title": { "type": "STRING", "description": "Short imperative title of the step (2-6 words)." }
+            "title": { "type": "STRING" },
+            "status": { "type": "STRING", "enum": ["pending", "in_progress", "done", "skipped", "failed"] }
           },
           "required": ["title", "status"]
         }
@@ -744,7 +743,7 @@
           <span class="chevron-icon">&#9658;</span>
           <span>Part 2: Built-in System Instructions</span>
         </div>
-        <span class="part-count">11 XML Sections</span>
+        <span class="part-count">10 XML Sections</span>
       </summary>
 
       <div class="part-content">
@@ -779,10 +778,10 @@ Artifact Directory Path: /home/.../.gemini/antigravity-cli/brain/&lt;uuid&gt;
 If a skill seems relevant to your current task, you MUST read its `SKILL.md` instructions before proceeding.
 
 Default skills:
-- agent-maintenance, agy-customizations, antigravity-guide, conversations, run-workflow, swarm_monitor, swarm_pane (+ ~/.agents/skills)
+- agent-maintenance, agy-customizations, antigravity-guide, conversations, run-workflow, swarm_monitor, swarm_pane
 
 clean skills (built-ins stripped; private scoped bundle mounted):
-- agent-maintenance (workspace) (+ ~/.agents/skills)
+- agent-maintenance (workspace)
 - run-workflow (~/.gemini/config/agents/clean/skills/run-workflow/SKILL.md)
 - agy-subagents (~/.gemini/config/agents/clean/skills/agy-subagents/SKILL.md)
 &lt;/skills&gt;</pre>
@@ -852,19 +851,6 @@ The USER will send you requests, which you must always prioritize addressing. Us
           <summary class="block-header">
             <div class="block-title-group">
               <span class="chevron-icon">&#9658;</span>
-              <span class="block-title">&lt;work_efficiently&gt;</span>
-              <span class="status-indicator"></span>
-            </div>
-          </summary>
-          <pre class="code-view">&lt;work_efficiently&gt;
-Every turn re-sends the whole conversation, so batch: in each turn, issue in parallel every independent search, read and edit or write you need next... In the shell, chain dependent steps with &amp;&amp; and independent checks with ; so execution, validation, and status or diff checks happen in a single command across all affected targets.
-&lt;/work_efficiently&gt;</pre>
-        </details>
-
-        <details class="context-block" data-tiers="default">
-          <summary class="block-header">
-            <div class="block-title-group">
-              <span class="chevron-icon">&#9658;</span>
               <span class="block-title">&lt;conversation_transcript&gt;</span>
               <span class="status-indicator"></span>
             </div>
@@ -902,6 +888,7 @@ Available subagents:
 - self
 - research
 - image-generator
+- bare (intentionally exposed per DR-009)
 &lt;/subagents&gt;</pre>
         </details>
       </div>
@@ -930,7 +917,7 @@ Available subagents:
 
 - **Context Discipline**: Tool outputs and replies persist in history across turns. `run_command` runs unpaged (`PAGER=cat`) and truncates past ~10 KB (dropping the middle, saving full output to a file), so prefer bounded or quiet commands (`git log -n`, `rg -l`, summary flags) without hiding errors or breaking exit codes. Avoid pasting code blocks, raw diffs, or full recaps of edits already written to disk unless asked.
 - **Execution Efficiency**: Batch independent reads, searches, and edits in parallel in a single step, and chain related shell commands into one `run_command` call.
-- **Delegation**: Use `run_workflow` (reading the `run-workflow` skill first, with `type_name="worker"`) for parallel fan-out, staged pipelines, isolated worktree edits, or structured aggregation. Use the `agy-subagents` skill only when you need a steerable CLI session (`--conversation`, `--input-format stream-json`) or explicit `--model`/`--effort`/`--sandbox` flags.</pre>
+- **Workflow-First Orchestration**: Handle quick 1–2 step targeted reads, searches, or edits directly. Proactively use `run_workflow` (reading the `run-workflow` skill first, with `type_name="worker"`) whenever work spans multi-step codebase exploration, reading many files, chained verify/fix loops, deterministic Python filtering alongside worker calls, parallel fan-out, staged pipelines, or isolated worktree edits—collapsing multi-turn round-trips and repeated prefix reads into one call while shielding main context from intermediate output. Use the `agy-subagents` skill when a niche session needs a steerable, durable CLI session (`--conversation`, `--input-format stream-json`) or explicit `--model`/`--effort`/`--sandbox` flags.</pre>
         </details>
 
         <details class="context-block" data-tiers="core,bare">
@@ -954,7 +941,7 @@ Available subagents:
   </main>
 
   <footer>
-    Antigravity Agents &bull; Verbatim Turn-0 Context (agy v1.5.17) &bull; <a href="https://github.com/eggmasonvalue/antigravity-agents" style="color: var(--text-bright);">GitHub Repository</a>
+    Antigravity Agents &bull; Verbatim Turn-0 Context (agy v1.5.21) &bull; <a href="https://github.com/eggmasonvalue/antigravity-agents" style="color: var(--text-bright);">GitHub Repository</a>
   </footer>
 
   <script>
@@ -967,16 +954,16 @@ Available subagents:
       const redEl = document.getElementById('reduction-pct');
 
       if (mode === 'all') {
-        tokenEl.textContent = '9,620';
+        tokenEl.textContent = '11,381';
         redEl.textContent = '(Baseline)';
         redEl.style.color = 'var(--text-muted)';
       } else if (mode === 'clean') {
-        tokenEl.textContent = '4,621';
-        redEl.textContent = '(-52.0% cut)';
+        tokenEl.textContent = '6,535';
+        redEl.textContent = '(-4,846 / -42.6%)';
         redEl.style.color = 'var(--accent-blue)';
       } else if (mode === 'bare') {
         tokenEl.textContent = '2,134';
-        redEl.textContent = '(-77.8% cut)';
+        redEl.textContent = '(-9,247 / -81.2%)';
         redEl.style.color = 'var(--accent-green)';
       }
 

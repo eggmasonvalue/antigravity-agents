@@ -1,14 +1,16 @@
 ---
 name: run-workflow
 description: >-
-  Write and run Python workflow scripts with run_workflow using type_name="worker"
-  for parallel fan-out, staged pipelines, isolated worktree edits, and structured aggregation.
+  Write and run Python workflow scripts with run_workflow (type_name="worker")
+  to collapse multi-step exploration, chained verify/fix loops, deterministic
+  Python filtering, parallel fan-out, staged pipelines, and isolated worktree
+  edits into one context-shielded call.
 disable-slash-command: true
 ---
 
 # Dynamic Workflows (`run_workflow`)
 
-A workflow is a Python script executed by `run_workflow` (in its own `python3` process). Use it whenever orchestration is code: parallel fan-out across files/modules/checks, sequential pipelines, multi-turn review-and-fix loops, or structured aggregation.
+A workflow is a Python script executed by `run_workflow` (in its own `python3` process). Every sequential tool turn in the main conversation pays another full-prefix read and leaves raw intermediate output in history. Use a workflow whenever multi-step work can be expressed as code—multi-file codebase exploration, deterministic local Python filtering/parsing (`subprocess`, `pathlib`, `json`, `re`) paired with lean `worker` calls, parallel fan-out, staged pipelines, or multi-turn review-and-fix loops—so only compact, schema-validated results hit main context.
 
 ## Critical Rules for `clean`
 
@@ -44,16 +46,18 @@ Top-level `await` and `async def` helpers are supported. `CONVERSATION_ID`, `STE
 
 ## Patterns
 
-### Parallel Fan-Out & Aggregation
+### Deterministic Python Discovery + Parallel Fan-Out
 ```python
+import subprocess
+from pathlib import Path
+
 phase("Discover")
-files = await agent(
-    f"In {WORKSPACES[0]}, list all *.py files changed since main. Return absolute paths only.",
-    schema={"type": "array", "items": {"type": "string"}},
-    type_name="worker",
-    role="Discover changed files",
-    model="flash",
-)
+root = Path(WORKSPACES[0])
+changed = subprocess.check_output(
+    ["git", "-C", str(root), "diff", "--name-only", "main...HEAD", "--", "*.py"],
+    text=True,
+).splitlines()
+files = [str(root / rel) for rel in changed if (root / rel).is_file()]
 
 phase("Review")
 verdicts = await parallel(
@@ -62,12 +66,13 @@ verdicts = await parallel(
         f"Inspect {f} for error-handling bugs. Reply in <=3 bullets or 'OK'.",
         schema={"type": "string"},
         type_name="worker",
-        role=f"Review {f.split('/')[-1]}",
+        role=f"Review {Path(f).name}",
         model="flash",
     ),
 )
 for f, v in zip(files, verdicts):
-    log(f"{f}: {v}")
+    if v.strip() != "OK":
+        log(f"{f}: {v}")
 ```
 
 ### Multi-Turn Reviewer + Isolated Parallel Fixers

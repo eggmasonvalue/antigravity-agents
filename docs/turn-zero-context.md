@@ -1,22 +1,22 @@
-# Antigravity CLI Turn-0 Context Specification (`v1.5.17`)
+# Antigravity CLI Turn-0 Context Specification (`v1.5.21`)
 
-This document provides the **verbatim Turn-0 context** injected by the Google Antigravity runtime on session startup for `agy v1.5.17`, along with the exact subset mapping for **`clean`**, **`bare`**, and `clean`'s private **`worker`**.
+This document provides the **verbatim Turn-0 context** injected by the Google Antigravity runtime on session startup for `agy v1.5.21`, along with the exact subset mapping for **`clean`**, **`bare`**, and `clean`'s private **`worker`**.
 
 Interactive visualizer: [Live Web App](https://eggmasonvalue.github.io/antigravity-agents/) ([`docs/index.html`](index.html))
 
 ---
 
-## 1. Token Accounting Summary (`agy v1.5.17`)
+## 1. Token Accounting Summary (`agy v1.5.21`)
 
-Measured with `Gemini 4 Neon (Medium)` using `agy --output-format json -p "Output 'PONG' and nothing else"`:
+Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 | Profile | Base Tokens | Delta vs Default | Tools Declared | System Prompt & Customizations |
 | :--- | :---: | :---: | :---: | :--- |
-| **Default Agent** | `9,620` | Baseline | 15 tools | All 11 built-in XML blocks + 6 built-in skills + workspace/user skills & subagents |
-| **`clean`** | `4,621` | `-4,999` (`-52.0%`) | 7 tools | 6 core XML blocks (`<user_information>`, `<skills>`, `<messaging>`, `<artifacts>`, `<guidelines>`, `<communication_style>`, plus `<user_rules>` when present) + `# Principles` + privately scoped `worker`, `run-workflow`, `agy-subagents` (plus workspace & user-global skills) |
-| **`bare`** | `2,134` | `-7,486` (`-77.8%`) | 6 tools | Custom `# Principles` only (`excludeDefaultComponents: true`, `inheritMcp: false`) |
+| **Default Agent** | `11,381` | Baseline | 15 tools | All 10 built-in XML blocks + 6 built-in skills + active user skills/plugins & subagents |
+| **`clean`** | `6,535` | `-4,846` (`-42.6%`) | 7 tools | 6 core XML blocks (`<user_information>`, `<skills>`, `<messaging>`, `<artifacts>`, `<guidelines>`, `<communication_style>`, plus `<user_rules>` when present) + `# Principles` + privately scoped `worker`, `run-workflow`, `agy-subagents` + active user skills/plugins |
+| **`bare`** | `2,134` | `-9,247` (`-81.2%`) | 6 tools | Custom `# Principles` only (`excludeDefaultComponents: true`, `inheritMcp: false`) |
 
-*(Note: `agy v1.5.16+` also discovers cross-tool user-global skills in `~/.agents/skills/`; machine-local user skills contribute identically to Default and `clean`, and are stripped in `bare` and `worker`.)*
+*(Note: Default and `clean` inherit the same user-installed global skills/plugins on the benchmark host, so absolute totals vary with your installed skills/MCP. The **`-4,846` token** Default→`clean` built-in reduction and the **`2,134` token** `bare` / `worker` baseline are environment-independent.)*
 
 ---
 
@@ -27,7 +27,7 @@ Measured with `Gemini 4 Neon (Medium)` using `agy --output-format json -p "Outpu
 | `read_file` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
 | `edit_file` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
 | `write_file` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
-| `run_command` | Tool | ✅ | ✅ | ✅ | Retained (Core — subsumes shell search `rg`/`fd`/`ls`) |
+| `run_command` | Tool | ✅ | ✅ | ✅ | Retained (Core — subsumes shell search `rg`/`fd`/`ls`; gained `NotificationTimeoutSeconds` in `v1.5.17`) |
 | `manage_task` | Tool | ✅ | ✅ | ✅ | Retained (Core — auto-attached by harness) |
 | `search_web` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
 | `run_workflow` | Tool | ✅ | ✅ | ❌ | First-class programmable orchestration in `clean` (paired with private bare `worker.md`) |
@@ -38,25 +38,24 @@ Measured with `Gemini 4 Neon (Medium)` using `agy --output-format json -p "Outpu
 | `swarm` | Tool | ✅ | ❌ | ❌ | Pruned (Quota-heavy preview; not exposed to custom agents) |
 | `schedule` | Tool | ✅ | ❌ | ❌ | Pruned (Handled via shell / explicit `/schedule` when needed) |
 | `ask_question` | Tool | ✅ | ❌ | ❌ | Pruned (Handled via plain chat) |
-| `update_steps` | Tool | ✅ | ❌ | ❌ | Pruned (UI-only live step checklist widget; ~620 Turn-0 tokens + extra narration turns — see `DR-007`) |
+| `update_steps` | Tool | ✅ | ❌ | ❌ | Pruned (UI-only live step checklist added in `v1.5.16`; `DR-007`) |
 | `<user_information>` | Prompt | ✅ | ✅ | ❌ | Kept in `clean`; pruned in `bare` (`pwd` path grounding in `# Principles`) |
-| `<skills>` | Prompt | ✅ | ✅* | ❌ | *`clean` drops all built-in skills and mounts only private `run-workflow` + `agy-subagents` plus workspace/user skills; pruned in `bare` |
+| `<skills>` | Prompt | ✅ | ✅* | ❌ | *`clean` drops all 6 built-in skills and mounts only private `run-workflow` + `agy-subagents` plus workspace/user skills; pruned in `bare` |
 | `<messaging>` | Prompt | ✅ | ✅ | ❌ | Kept in `clean`; replaced by 1-line async rule in `bare` |
 | `<artifacts>` | Prompt | ✅ | ✅ | ❌ | Kept in `clean`; pruned in `bare` |
 | `<guidelines>` | Prompt | ✅ | ✅ | ❌ | Kept in `clean`; pruned in `bare` |
 | `<communication_style>` | Prompt | ✅ | ✅ | ❌ | Kept in `clean`; pruned in `bare` (no tone policing) |
 | `<identity>` | Prompt | ✅ | ❌ | ❌ | Replaced by custom agent Markdown body |
 | `<conversation_transcript>` | Prompt | ✅ | ❌ | ❌ | Automatically dropped on custom agents |
-| `<work_efficiently>` | Prompt | ✅ | ❌ | ❌ | Automatically dropped on custom agents; replaced by 1-line Execution Efficiency in `# Principles` |
 | `<slash_commands>` | Prompt | ✅ | ❌ | ❌ | Automatically dropped on custom agents |
-| `<subagents>` | Prompt | ✅ | ❌ | ❌ | Dropped (`invoke_subagent` pruned; `clean` uses `run_workflow` + `worker.md`) |
-| `# Principles` | Prompt | ❌ | ✅ | ✅ | Custom directives (dense context discipline, batching, delegation/grounding) |
+| `<subagents>` | Prompt | ✅ | ❌ | ❌ | Dropped in `clean` (`invoke_subagent` pruned); includes `bare` intentionally in Default (`DR-009`) |
+| `# Principles` | Prompt | ❌ | ✅ | ✅ | Custom directives (context discipline, batching, workflow-first orchestration / grounding) |
 
-*(When a workspace contains `AGENTS.md`, `GEMINI.md`, or `.agents/rules/*.md`, `<user_rules>` is also injected in Default and `clean`, and excluded in `bare` and `worker`.)*
+*(When a workspace contains `AGENTS.md`, `GEMINI.md`, or `.agents/rules/*.md`, `<user_rules>` is also injected in Default and `clean`, and excluded in `bare` and `worker`. `<work_efficiently>` was removed from Default upstream by `v1.5.21`.)*
 
 ---
 
-## 3. Verbatim Tool Declarations (`agy v1.5.17`)
+## 3. Verbatim Tool Declarations (`agy v1.5.21`)
 
 ### Tier 1: Core Tools (6 Tools &bull; In `bare`, `clean`, Default)
 
@@ -143,8 +142,8 @@ Measured with `Gemini 4 Neon (Medium)` using `agy --output-format json -p "Outpu
     "properties": {
       "CommandLine": { "type": "STRING", "description": "The exact command line string to execute." },
       "WaitMsBeforeAsync": { "type": "INTEGER", "description": "Milliseconds to wait for the command to finish before backgrounding it (500 to 10000). Set to a larger value (e.g. 5000-10000) for commands expected to finish synchronously; set to 500 for commands intended to run in the background." },
-      "NotificationTimeoutSeconds": { "type": "INTEGER", "description": "Optional. If the command runs for longer than this duration (in seconds) after the wait time (WaitMsBeforeAsync), the system will notify you that it is still running. Use this instead of setting a manual timer for checking status of commands. Highly recommended if the command is expected to terminate at all. Do not set this for daemon commands, which are expected to run indefinitely." },
       "IsDaemon": { "type": "BOOLEAN", "description": "Set to true for long-running support processes that are meant to keep running in the background indefinitely and are not expected to finish on their own (e.g., dev servers, file watchers, tunnels). Leave false (the default) for normal commands that are expected to terminate." },
+      "NotificationTimeoutSeconds": { "type": "INTEGER", "description": "Optional. If the command runs for longer than this duration (in seconds) after the wait time (WaitMsBeforeAsync), the system will notify you that it is still running. Use this instead of setting a manual timer for checking status of commands. Highly recommended if the command is expected to terminate at all. Do not set this for daemon commands, which are expected to run indefinitely." },
       "toolSummary": { "type": "STRING", "description": "Brief 2-5 word noun phrase describing the command task. Capitalize like a sentence. Some examples: 'Git status check', 'Unit test execution', 'Package build', 'Dev server startup'." }
     },
     "required": ["CommandLine", "toolSummary", "WaitMsBeforeAsync"]
@@ -389,7 +388,7 @@ Measured with `Gemini 4 Neon (Medium)` using `agy --output-format json -p "Outpu
 
 ---
 
-## 4. Verbatim System Instructions (`agy v1.5.17`)
+## 4. Verbatim System Instructions (`agy v1.5.21`)
 
 ### `<user_information>` (In Default & `clean` &bull; Pruned in `bare`)
 ```xml
@@ -489,13 +488,6 @@ The USER will send you requests, which you must always prioritize addressing. Us
 </identity>
 ```
 
-### `<work_efficiently>` (Default Only &bull; Replaced by 1-line rule in `clean` & `bare`)
-```xml
-<work_efficiently>
-Every turn re-sends the whole conversation, so batch: in each turn, issue in parallel every independent search, read and edit or write you need next. Run all independent search operations at once; read all needed files (data, documents, references, source) in the same turn; read whole files within the max limit of your tool to read files, otherwise substantial ranges per read, plus the top of the file (for headers) if you may edit it; create or edit all files in one turn. In the shell, chain dependent steps with `&&` and independent checks with `;` so execution, validation, and status or diff checks happen in a single command across all affected targets; when a command fails, fix all reported errors before re-running. Never one call per turn; never repeat a search or re-read content you already know that hasn't changed. Working efficiently never means skipping checks to save turns; don't re-run passing tests or diffs without new edits.
-</work_efficiently>
-```
-
 ### `<conversation_transcript>` (Default Only &bull; Dropped on custom agents)
 ```xml
 <conversation_transcript>
@@ -526,6 +518,7 @@ Available subagents:
 - self: Subagent that inherits the parent agent's full configuration...
 - research: Research subagent with read-only tools...
 - image-generator: Generates or edits images from a brief...
+- bare: Bare-metal read-write executor (~2k Turn-0 tokens; intentionally exposed per DR-009)...
 </subagents>
 ```
 
@@ -539,7 +532,7 @@ Available subagents:
 
 - **Context Discipline**: Tool outputs and replies persist in history across turns. `run_command` runs unpaged (`PAGER=cat`) and truncates past ~10 KB (dropping the middle, saving full output to a file), so prefer bounded or quiet commands (`git log -n`, `rg -l`, summary flags) without hiding errors or breaking exit codes. Avoid pasting code blocks, raw diffs, or full recaps of edits already written to disk unless asked.
 - **Execution Efficiency**: Batch independent reads, searches, and edits in parallel in a single step, and chain related shell commands into one `run_command` call.
-- **Delegation**: Use `run_workflow` (reading the `run-workflow` skill first, with `type_name="worker"`) for parallel fan-out, staged pipelines, isolated worktree edits, or structured aggregation. Use the `agy-subagents` skill only when you need a steerable CLI session (`--conversation`, `--input-format stream-json`) or explicit `--model`/`--effort`/`--sandbox` flags.
+- **Workflow-First Orchestration**: Handle quick 1–2 step targeted reads, searches, or edits directly. Proactively use `run_workflow` (reading the `run-workflow` skill first, with `type_name="worker"`) whenever work spans multi-step codebase exploration, reading many files, chained verify/fix loops, deterministic Python filtering alongside worker calls, parallel fan-out, staged pipelines, or isolated worktree edits—collapsing multi-turn round-trips and repeated prefix reads into one call while shielding main context from intermediate output. Use the `agy-subagents` skill when a niche session needs a steerable, durable CLI session (`--conversation`, `--input-format stream-json`) or explicit `--model`/`--effort`/`--sandbox` flags.
 ```
 
 ### `bare` (`agents/bare.md`)
