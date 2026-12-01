@@ -42,19 +42,19 @@ The **active session's context window (the tool declarations block)** is the sol
 
 - **`agents/clean/agent.md` (Daily Driver + Workflow-First Orchestrator — 7 Tools)**:
   - Verify it includes the 6 core tools (`read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`) + `run_workflow`.
-  - Ensure overlapping/UI-only tools (`invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `ask_question`, `schedule`, `swarm`, `update_steps`) are evaluated against the zero-overlap rubric before keeping or pruning.
+  - Ensure overlapping/UI-only tools (`invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `ask_question`, `schedule`, `swarm`, `update_steps`) remain excluded unless a `DR-*` revisit trigger fires.
   - Ensure `excludeDefaultComponents` is **not** set (so `<user_information>`, `AGENTS.md`/`GEMINI.md` rules, `<skills>`, and MCP remain active).
   - Verify private bundle declarations: `agents: [worker.md]` and `skills: [skills/run-workflow, skills/agy-subagents]`.
   - Verify `# Principles` keeps balanced workflow-first guidance (`run_workflow` for multi-step exploration, chained verify/fix loops, Python filtering, parallel fan-out, staged pipelines, isolated worktrees) and preserves the `agy-subagents` escape hatch.
   - Verify `mainAgent: true` and `subagent: false`.
 - **`run_workflow` & `call_tool` Capability Check**:
   - Compare the built-in `~/.gemini/antigravity-cli/builtin/skills/run-workflow/SKILL.md` (Windows: `%USERPROFILE%\.gemini\antigravity-cli\builtin\skills\run-workflow\SKILL.md`) against `agents/clean/skills/run-workflow/SKILL.md` to catch new workflow primitives, signature/behavior changes, or `call_tool` updates.
-  - Inspect the live `run_workflow` tool description for a `call_tool` allowlist (`DR-007`), and check whether any other `DR-*` revisit triggers fired (e.g., built-in `"self"` working on custom agents, granular component opt-out, or `run_command` truncation/paging changes).
+  - Inspect the live `run_workflow` tool description for a `call_tool` allowlist (`DR-008`), and check whether any other `DR-*` revisit triggers fired (e.g., built-in `"self"` working on custom agents, granular component opt-out, or `run_command` truncation/paging changes).
 - **`agents/clean/worker.md` (Private Bare Workflow Worker — 6 Tools)**:
   - Verify `mainAgent: false`, `subagent: true`, `excludeDefaultComponents: true`, `inheritMcp: false`.
   - Verify it strictly includes the 6 core tools (the harness auto-injects `finish` inside `run_workflow`).
 - **`agents/bare.md` (Companion Bare-Metal Executor & Default Subagent — 6 Tools)**:
-  - Verify `mainAgent: true`, `subagent: true` (intentional ~2k read-write worker for Default sessions per `DR-008`), `excludeDefaultComponents: true`, `inheritMcp: false`.
+  - Verify `mainAgent: true`, `subagent: true` (intentional ~2k read-write worker for Default sessions per `DR-009`), `excludeDefaultComponents: true`, `inheritMcp: false`.
   - Verify it strictly includes the 6 core tools and retains operational compensations (Path Grounding, Async Discipline, Execution Efficiency).
 
 ### B. CLI Capability Audit (`agy --help`)
@@ -76,10 +76,10 @@ The **active session's context window (the tool declarations block)** is the sol
    ```bash
    agy agents
    ```
-   Confirm `clean` and `bare` appear (and `worker` does **not** appear as a top-level main agent or in the Default agent's `<subagents>` list, `clean` does **not** appear in Default's `<subagents>` list, `agy-subagents` does **not** appear in Default's `<skills>` list, while `bare` **does** appear intentionally in Default's `<subagents>` list per `DR-008`).
+   Confirm `clean` and `bare` appear (and `worker` does **not** appear as a top-level main agent or in the Default agent's `<subagents>` list, `clean` does **not** appear in Default's `<subagents>` list, `agy-subagents` does **not** appear in Default's `<skills>` list, while `bare` **does** appear intentionally in Default's `<subagents>` list per `DR-009`).
 3. **End-to-End Workflow & `call_tool` Smoke Test**:
    - Confirm `clean` can execute `run_workflow` with `type_name="worker"` and receive a schema-validated `finish` output.
-   - If the live `run_workflow` tool description changed or lists tools for `call_tool`, run a minimal `run_workflow` probe checking `"call_tool" in globals()` and executing one read-only tool call (`DR-007`).
+   - If the live `run_workflow` tool description changed or lists tools for `call_tool`, run a minimal `run_workflow` probe checking `"call_tool" in globals()` and executing one read-only tool call (`DR-008`).
 
 ---
 

@@ -38,7 +38,7 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
 | `swarm` | Tool | ✅ | ❌ | ❌ | Pruned (Quota-heavy preview; not exposed to custom agents) |
 | `schedule` | Tool | ✅ | ❌ | ❌ | Pruned (Handled via shell / explicit `/schedule` when needed) |
 | `ask_question` | Tool | ✅ | ❌ | ❌ | Pruned (Handled via plain chat) |
-| `update_steps` | Tool | ✅ | ❌ | ❌ | Pruned (UI-only live step checklist added in `v1.5.16`) |
+| `update_steps` | Tool | ✅ | ❌ | ❌ | Pruned (UI-only live step checklist added in `v1.5.16`; `DR-007`) |
 | `<user_information>` | Prompt | ✅ | ✅ | ❌ | Kept in `clean`; pruned in `bare` (`pwd` path grounding in `# Principles`) |
 | `<skills>` | Prompt | ✅ | ✅* | ❌ | *`clean` drops all 6 built-in skills and mounts only private `run-workflow` + `agy-subagents` plus workspace/user skills; pruned in `bare` |
 | `<messaging>` | Prompt | ✅ | ✅ | ❌ | Kept in `clean`; replaced by 1-line async rule in `bare` |
@@ -48,7 +48,7 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
 | `<identity>` | Prompt | ✅ | ❌ | ❌ | Replaced by custom agent Markdown body |
 | `<conversation_transcript>` | Prompt | ✅ | ❌ | ❌ | Automatically dropped on custom agents |
 | `<slash_commands>` | Prompt | ✅ | ❌ | ❌ | Automatically dropped on custom agents |
-| `<subagents>` | Prompt | ✅ | ❌ | ❌ | Dropped in `clean` (`invoke_subagent` pruned); includes `bare` intentionally in Default (`DR-008`) |
+| `<subagents>` | Prompt | ✅ | ❌ | ❌ | Dropped in `clean` (`invoke_subagent` pruned); includes `bare` intentionally in Default (`DR-009`) |
 | `# Principles` | Prompt | ❌ | ✅ | ✅ | Custom directives (context discipline, batching, workflow-first orchestration / grounding) |
 
 *(When a workspace contains `AGENTS.md`, `GEMINI.md`, or `.agents/rules/*.md`, `<user_rules>` is also injected in Default and `clean`, and excluded in `bare` and `worker`. `<work_efficiently>` was removed from Default upstream by `v1.5.21`.)*
@@ -357,7 +357,7 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
 ```json
 {
   "name": "update_steps",
-  "description": "Shows the user a live checklist of the steps you are carrying out (3 to 12 distinct steps, statuses: pending, in_progress, done, skipped, failed).",
+  "description": "Shows the user a live checklist of the steps you are carrying out.\n\nWhen to use:\n- Call it once you have committed to an ordered list of 3 to 12 distinct steps for the current request, whatever their source: an approved plan, a list the user gave you, a skill's procedure, or steps you worked out yourself.\n- Skip it for requests that take 1-2 steps, pure questions, and open-ended exploration where you cannot name the steps yet. Never invent steps just to fill the list.\n\nHow to use:\n- Always send the full list. Each call replaces the previous one, so to re-plan, send the new list. Keep steps in the order you do them: when you split or add a step, put it where it happens, not at the end.\n- Mark the step you are working on \"in_progress\"; the rest are \"pending\", \"done\", \"skipped\" or \"failed\". When you work on several steps at once (for example, parallel subagents), mark each of them \"in_progress\".\n- Call it in parallel with the first tool call of a step, so it adds no extra turn: once at the start (first step in_progress), then each time you move on (mark the finished step done and the next one in_progress in the same call).\n- When the last step is finished, call it once more with every step done before writing your final reply.\n- Each time you mark a step done, tell the user in one or two sentences what you did and what comes next, in your message alongside that call.\n\nTitles:\n- Short and imperative (2-6 words), in plain words the user would use, e.g. \"Merge branch into main\".\n- No numbers, IDs or labels from your plan (\"0.1\", \"Step 2:\", \"P0\"), and no code identifiers unless the user named them.\n- Aim for 3 to 8 steps; group small tasks into one step rather than listing each.",
   "parameters": {
     "type": "OBJECT",
     "properties": {
@@ -367,8 +367,15 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
         "items": {
           "type": "OBJECT",
           "properties": {
-            "title": { "type": "STRING", "description": "Short imperative title of the step (2-6 words)." },
-            "status": { "type": "STRING", "enum": ["pending", "in_progress", "done", "skipped", "failed"] }
+            "status": {
+              "type": "STRING",
+              "description": "Current status of the step.",
+              "enum": ["pending", "in_progress", "done", "skipped", "failed"]
+            },
+            "title": {
+              "type": "STRING",
+              "description": "Short imperative title of the step (2-6 words), e.g. 'Merge branch into main'."
+            }
           },
           "required": ["title", "status"]
         }
@@ -412,11 +419,13 @@ Available skills (Default):
 - run-workflow (.../builtin/skills/run-workflow/SKILL.md)
 - swarm_monitor (.../builtin/skills/swarm_monitor/SKILL.md)
 - swarm_pane (.../builtin/skills/swarm_pane/SKILL.md)
+  (+ any user-global skills in ~/.gemini/config/skills/ or ~/.agents/skills/)
 
 Available skills (clean):
 - agent-maintenance (.../SKILL.md)                  # workspace skill
 - run-workflow (.../agents/clean/skills/run-workflow/SKILL.md)    # private to clean
 - agy-subagents (.../agents/clean/skills/agy-subagents/SKILL.md)  # private to clean
+  (+ any user-global skills in ~/.gemini/config/skills/ or ~/.agents/skills/)
 </skills>
 ```
 
@@ -509,7 +518,7 @@ Available subagents:
 - self: Subagent that inherits the parent agent's full configuration...
 - research: Research subagent with read-only tools...
 - image-generator: Generates or edits images from a brief...
-- bare: Bare-metal read-write executor (~2k Turn-0 tokens; intentionally exposed per DR-008)...
+- bare: Bare-metal read-write executor (~2k Turn-0 tokens; intentionally exposed per DR-009)...
 </subagents>
 ```
 

@@ -10,7 +10,7 @@ disable-slash-command: true
 
 # Dynamic Workflows (`run_workflow`)
 
-A workflow is a Python script executed by `run_workflow` (using Python bundled with `agy`). Every sequential tool turn in the main conversation pays another full-prefix read and leaves raw intermediate output in history. Use a workflow whenever multi-step work can be expressed as code—multi-file codebase exploration, deterministic local Python filtering/parsing (`subprocess`, `pathlib`, `json`, `re`) paired with lean `worker` calls, parallel fan-out, staged pipelines, or multi-turn review-and-fix loops—so only compact, schema-validated results hit main context.
+A workflow is a Python script executed by `run_workflow` (in its own `python3` process). Every sequential tool turn in the main conversation pays another full-prefix read and leaves raw intermediate output in history. Use a workflow whenever multi-step work can be expressed as code—multi-file codebase exploration, deterministic local Python filtering/parsing (`subprocess`, `pathlib`, `json`, `re`) paired with lean `worker` calls, parallel fan-out, staged pipelines, or multi-turn review-and-fix loops—so only compact, schema-validated results hit main context.
 
 ## Critical Rules for `clean`
 

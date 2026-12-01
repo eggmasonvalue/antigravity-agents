@@ -15,7 +15,7 @@ Inspired by codemode-style execution, **`clean`** treats **`run_workflow`** as i
 - **Fewer round-trips, cleaner main context**: Instead of chaining exploratory searches, multi-file reads, and verify/fix loops across 10 sequential LLM turns—each paying a progressively larger prefix read and polluting history—`clean` executes a Python workflow script in **one call**. Deterministic local Python (`subprocess`, `pathlib`, `json`, `re`) handles discovery and filtering alongside spawned workers, returning only compact, schema-validated results (`finish`) to the main session.
 - **Compounding worker economics (workflow vs. native subagents)**: Replacing 4 overlapping native subagent tools (~1,200+ Turn-0 tokens) with 1 `run_workflow` tool (~395 tokens) removes delegation ambiguity—and every child spawned via `clean`'s private `type_name="worker"` boots at **~2k tokens** instead of the default agent's **~8.7k tokens**. That saves ~6.6k tokens per child (~130k+ tokens across a 20-worker fan-out), which adds up fast on multi-worker tasks.
 - **Full-featured CLI escape hatch (`agy-subagents`)**: Privately scoped to `clean`, ready whenever a niche session genuinely needs a steerable, durable CLI session (`--conversation`, `--input-format stream-json`) or explicit `--model`, `--effort`, or `--sandbox` flags.
-- **Tracking `call_tool` readiness**: `agy`'s `run_workflow` runtime does not yet expose a default `call_tool` allowlist for programmatic harness/MCP tool chaining (see `DR-007`). Today `clean` pairs local Python with lean `worker` agents, and the maintenance runbook tracks `call_tool` on every upgrade so programmatic tool chaining plugs straight in once upstream turns it on.
+- **Tracking `call_tool` readiness**: `agy`'s `run_workflow` runtime does not yet expose a default `call_tool` allowlist for programmatic harness/MCP tool chaining (see `DR-008`). Today `clean` pairs local Python with lean `worker` agents, and the maintenance runbook tracks `call_tool` on every upgrade so programmatic tool chaining plugs straight in once upstream turns it on.
 
 ---
 
@@ -35,7 +35,7 @@ A lean Turn-0 prompt isn't token-golf for its own sake—**it's about *how* it's
 
 - **Zero tool overlap**: Pruning 5 competing orchestration/subagent tools (`invoke_subagent`, `define_subagent`, `send_message`, `manage_subagents`, `swarm`) plus UI-only noise (`ask_question`, `schedule`, `update_steps`) eliminates decision ambiguity so the model reaches for the right primitive immediately.
 - **No prescriptive system-prompt bloat**: Dropping redundant XML boilerplate and built-in skills leaves high signal-to-noise without stripping what actually matters on your daily driver (`AGENTS.md`/`GEMINI.md`, workspace/user skills, MCP servers).
-- **Zero accidental global pollution**: `clean` (`subagent: false`) and its private bundle (`worker.md` and skills inside `~/.gemini/config/agents/clean/`) never bleed into the Default agent or `bare`. Only `bare` is intentionally exposed as `subagent: true` (`DR-008`) so Default sessions—including surfaces like mobile Remote Control where custom main agents aren't selectable—get a ~2k-token read-write worker on tap.
+- **Zero accidental global pollution**: `clean` (`subagent: false`) and its private bundle (`worker.md` and skills inside `~/.gemini/config/agents/clean/`) never bleed into the Default agent or `bare`. Only `bare` is intentionally exposed as `subagent: true` (`DR-009`) so Default sessions—including surfaces like mobile Remote Control where custom main agents aren't selectable—get a ~2k-token read-write worker on tap.
 
 ### Turn-0 Baseline (`agy v1.5.21`)
 
@@ -56,7 +56,7 @@ agy --agent bare  --output-format json -p "Output 'PONG' and nothing else"
 
 ### Deep-Dive Documentation & Visualizer
 
-- 🧭 **[Philosophy & Decision Records](docs/decisions.md)**: Core philosophy, upgrade evaluation rubric, and architectural decision log (`DR-001`–`DR-008`) with revisit triggers.
+- 🧭 **[Philosophy & Decision Records](docs/decisions.md)**: Core philosophy, upgrade evaluation rubric, and architectural decision log (`DR-001`–`DR-009`) with revisit triggers.
 - 📄 **[Turn-0 Context Specification](docs/turn-zero-context.md)**: Verbatim dump and token accounting for all built-in tool schemas and system prompt XML blocks.
 - 🎨 **[Interactive Turn-0 Overlay](https://eggmasonvalue.github.io/antigravity-agents/)** ([`docs/index.html`](docs/index.html)): Interactive visualizer comparing verbatim Turn-0 context across `Default`, `clean`, and `bare`.
 
