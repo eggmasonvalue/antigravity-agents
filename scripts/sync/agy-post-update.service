@@ -1,0 +1,10 @@
+[Unit]
+Description=Restart agy remote-control daemon and sync antigravity-agents on upgrade
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/agy-on-upgrade
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal

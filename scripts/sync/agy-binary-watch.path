@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch agy binary for upgrades
+
+[Path]
+PathChanged=%h/.local/bin/agy
+Unit=agy-post-update.service
+
+[Install]
+WantedBy=default.target
