@@ -1,22 +1,22 @@
-# Antigravity CLI Turn-0 Context Specification (`v1.5.24`)
+# Antigravity CLI Turn-0 Context Specification (`v1.5.25`)
 
-This document provides the **verbatim Turn-0 context** injected by the Google Antigravity runtime on session startup for `agy v1.5.24`, along with the exact subset mapping for **`clean`**, **`bare`**, and `clean`'s private **`worker`**.
+This document provides the **verbatim Turn-0 context** injected by the Google Antigravity runtime on session startup for `agy v1.5.25`, along with the exact subset mapping for **`clean`**, **`bare`**, and `clean`'s private **`worker`**.
 
 Interactive visualizer: [Live Web App](https://eggmasonvalue.github.io/antigravity-agents/) ([`docs/index.html`](index.html))
 
 ---
 
-## 1. Token Accounting Summary (`agy v1.5.24`)
+## 1. Token Accounting Summary (`agy v1.5.25`)
 
 Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 | Profile | Base Tokens | Delta vs Default | Tools Declared | System Prompt & Customizations |
 | :--- | :---: | :---: | :---: | :--- |
-| **Default Agent** | `11,188` | Baseline | 15 tools | All 10 built-in XML blocks + 6 built-in skills + active user skills/plugins & subagents |
-| **`clean`** | `6,565` | `-4,623` (`-41.3%`) | 7 tools | 6 core XML blocks (`<user_information>`, `<skills>`, `<messaging>`, `<artifacts>`, `<guidelines>`, `<communication_style>`, plus `<user_rules>` when present) + `# Principles` + privately scoped `worker`, `run-workflow`, `agy-subagents` + active user skills/plugins |
-| **`bare`** | `2,357` | `-8,831` (`-78.9%`) | 6 tools | Custom `# Principles` only (`excludeDefaultComponents: true`, `inheritMcp: false`) |
+| **Default Agent** | `11,173` | Baseline | 15 tools | All 10 built-in XML blocks + 6 built-in skills + active user skills/plugins & subagents |
+| **`clean`** | `6,549` | `-4,624` (`-41.4%`) | 7 tools | 6 core XML blocks (`<user_information>`, `<skills>`, `<messaging>`, `<artifacts>`, `<guidelines>`, `<communication_style>`, plus `<user_rules>` when present) + `# Principles` + privately scoped `worker`, `run-workflow`, `agy-subagents` + active user skills/plugins |
+| **`bare`** | `2,357` | `-8,816` (`-78.9%`) | 6 tools | Custom `# Principles` only (`excludeDefaultComponents: true`, `inheritMcp: false`) |
 
-*(Note: Default and `clean` inherit the same user-installed global skills/plugins on the benchmark host, so absolute totals vary with your installed skills/MCP. The **`-4,623` token** Default→`clean` built-in reduction and the **`2,357` token** `bare` / `worker` baseline are environment-independent. `bare` grew by +223 tokens from `v1.5.21` due to `edit_file`'s new atomic multi-edit `Edits` schema in `v1.5.22`.)*
+*(Note: Default and `clean` inherit the same user-installed global skills/plugins on the benchmark host, so absolute totals vary with your installed skills/MCP. The **`-4,624` token** Default→`clean` built-in reduction and the **`2,357` token** `bare` / `worker` baseline are environment-independent. `bare` grew by +223 tokens from `v1.5.21` due to `edit_file`'s new atomic multi-edit `Edits` schema in `v1.5.22`.)*
 
 ---
 
@@ -55,7 +55,7 @@ Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 ---
 
-## 3. Verbatim Tool Declarations (`agy v1.5.24`)
+## 3. Verbatim Tool Declarations (`agy v1.5.25`)
 
 ### Tier 1: Core Tools (6 Tools &bull; In `bare`, `clean`, Default)
 
@@ -400,7 +400,7 @@ Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 ---
 
-## 4. Verbatim System Instructions (`agy v1.5.24`)
+## 4. Verbatim System Instructions (`agy v1.5.25`)
 
 ### `<user_information>` (In Default & `clean` &bull; Pruned in `bare`)
 ```xml
