@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for Antigravity CLI (agy) updates
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/agy update
+ExecStartPost=-%h/.local/bin/agy-on-upgrade
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal

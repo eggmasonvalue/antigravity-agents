@@ -124,6 +124,7 @@ Or switch between `clean` and `bare` via the interactive `/agents` panel inside 
 ## Maintainer Skill & Local Development
 
 - **`agent-maintenance`** ([`.agents/skills/agent-maintenance/SKILL.md`](.agents/skills/agent-maintenance/SKILL.md), repo-local, not installed globally): Audits live tool declarations, `run_workflow`/`call_tool` capabilities, frontmatter behavior, scoping isolation, end-to-end workflow smoke tests, Turn-0 baselines, and doc sync after `agy` upgrades.
+- **Automated Upgrade Watcher & Rolling Sync PR** ([`scripts/sync/README.md`](scripts/sync/README.md)): Linux `systemd --user` daily update timer (`04:30`) + binary `inotify` watcher that restarts stale `antigravity-cli-daemon.service` instances and refreshes a single rolling PR (`chore/sync-agy-latest`) via headless `/agent-maintenance` in an isolated worktree. Install with `./scripts/sync/install.sh` (or `--daemon-only` for daemon auto-restart alone).
 - **Install from a local checkout**:
   - **Linux / macOS**: `./scripts/install.sh --local`
   - **Windows**: `.\scripts\install.ps1 -Local`
