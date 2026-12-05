@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigravity CLI v1.5.21 — Verbatim Turn-0 Context &amp; Subsets</title>
+  <title>Antigravity CLI v1.5.24 — Verbatim Turn-0 Context &amp; Subsets</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,15 +297,15 @@
   <header class="top-bar">
     <div class="top-container">
       <div class="title-block">
-        <h1>ANTIGRAVITY v1.5.21 &mdash; VERBATIM TURN-0 CONTEXT SPECIFICATION</h1>
+        <h1>ANTIGRAVITY v1.5.24 &mdash; VERBATIM TURN-0 CONTEXT SPECIFICATION</h1>
         <p>Raw prompt text &amp; parameter schemas with custom agent subset overlays</p>
       </div>
 
       <div class="controls-row">
         <div class="overlay-controls">
-          <button class="overlay-btn active" data-mode="all" onclick="setOverlay('all')">Default (11,381)</button>
-          <button class="overlay-btn" data-mode="clean" onclick="setOverlay('clean')">clean (6,535)</button>
-          <button class="overlay-btn" data-mode="bare" onclick="setOverlay('bare')">bare (2,134)</button>
+          <button class="overlay-btn active" data-mode="all" onclick="setOverlay('all')">Default (11,188)</button>
+          <button class="overlay-btn" data-mode="clean" onclick="setOverlay('clean')">clean (6,565)</button>
+          <button class="overlay-btn" data-mode="bare" onclick="setOverlay('bare')">bare (2,357)</button>
         </div>
 
         <button class="toggle-all-btn" onclick="toggleAllSections(true)">Expand All</button>
@@ -313,7 +313,7 @@
       </div>
 
       <div class="token-ticker">
-        Active Tokens: <span class="token-val" id="token-count">11,381</span>
+        Active Tokens: <span class="token-val" id="token-count">11,188</span>
         <span id="reduction-pct" style="color: var(--text-muted); margin-left: 6px;">(Baseline)</span>
       </div>
     </div>
@@ -367,13 +367,25 @@
           </summary>
           <pre class="code-view">{
   "name": "edit_file",
-  "description": "Use this tool to edit an existing file. Follow these rules:\n1. Use this tool for a single contiguous block of edits. To edit multiple non-adjacent regions, make separate calls.\n2. Target must exactly match existing file text, including whitespace. Replacement must be a complete drop-in replacement for the Target.\n3. If Target appears multiple times in the file, every occurrence is replaced.",
+  "description": "Use this tool to edit an existing file. Follow these rules:\n1. For one change, set Target and Replacement. To change several separate places in the same file, set Edits to a list of {Target, Replacement} pairs instead and make them all in one call.\n2. Target must exactly match existing file text, including whitespace. Replacement must be a complete drop-in replacement for the Target. No line numbers are needed.\n3. If a Target appears multiple times in the file, every occurrence is replaced. To change only one, include enough surrounding lines to make the Target unique.\n4. Every Target in Edits is located in the file as it is before the call, so edits must not overlap or build on each other; to change neighboring text, put it in one edit. If any edit fails, no edits are applied and every failing edit is reported.",
   "parameters": {
     "type": "OBJECT",
     "properties": {
       "Path": { "type": "STRING", "description": "The absolute path of the file to modify." },
-      "Target": { "type": "STRING", "description": "The exact string to be replaced, including whitespace." },
-      "Replacement": { "type": "STRING", "description": "The content to replace the target with. Leave empty to delete the target." },
+      "Target": { "type": "STRING", "description": "The exact string to be replaced, including whitespace. Required unless Edits is set." },
+      "Replacement": { "type": "STRING", "description": "The content to replace the Target with. Required unless Edits is set." },
+      "Edits": {
+        "type": "ARRAY",
+        "description": "Several non-overlapping {Target, Replacement} edits applied atomically in one call.",
+        "items": {
+          "type": "OBJECT",
+          "properties": {
+            "Target": { "type": "STRING" },
+            "Replacement": { "type": "STRING" }
+          },
+          "required": ["Target", "Replacement"]
+        }
+      },
       "ArtifactMetadata": {
         "type": "OBJECT",
         "properties": {
@@ -384,7 +396,7 @@
         "required": ["Summary", "UserFacing", "RequestFeedback"]
       }
     },
-    "required": ["Path", "Target", "Replacement"]
+    "required": ["Path"]
   }
 }</pre>
         </details>
@@ -518,7 +530,7 @@
 }</pre>
         </details>
 
-        <!-- Pruned 7 Tools (default only) -->
+        <!-- Pruned 8 Tools (default only) -->
         <details class="context-block" data-tiers="default">
           <summary class="block-header">
             <div class="block-title-group">
@@ -941,7 +953,7 @@ Available subagents:
   </main>
 
   <footer>
-    Antigravity Agents &bull; Verbatim Turn-0 Context (agy v1.5.21) &bull; <a href="https://github.com/eggmasonvalue/antigravity-agents" style="color: var(--text-bright);">GitHub Repository</a>
+    Antigravity Agents &bull; Verbatim Turn-0 Context (agy v1.5.24) &bull; <a href="https://github.com/eggmasonvalue/antigravity-agents" style="color: var(--text-bright);">GitHub Repository</a>
   </footer>
 
   <script>
@@ -954,16 +966,16 @@ Available subagents:
       const redEl = document.getElementById('reduction-pct');
 
       if (mode === 'all') {
-        tokenEl.textContent = '11,381';
+        tokenEl.textContent = '11,188';
         redEl.textContent = '(Baseline)';
         redEl.style.color = 'var(--text-muted)';
       } else if (mode === 'clean') {
-        tokenEl.textContent = '6,535';
-        redEl.textContent = '(-4,846 / -42.6%)';
+        tokenEl.textContent = '6,565';
+        redEl.textContent = '(-4,623 / -41.3%)';
         redEl.style.color = 'var(--accent-blue)';
       } else if (mode === 'bare') {
-        tokenEl.textContent = '2,134';
-        redEl.textContent = '(-9,247 / -81.2%)';
+        tokenEl.textContent = '2,357';
+        redEl.textContent = '(-8,831 / -78.9%)';
         redEl.style.color = 'var(--accent-green)';
       }
 

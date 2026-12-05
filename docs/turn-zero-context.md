@@ -1,22 +1,22 @@
-# Antigravity CLI Turn-0 Context Specification (`v1.5.21`)
+# Antigravity CLI Turn-0 Context Specification (`v1.5.24`)
 
-This document provides the **verbatim Turn-0 context** injected by the Google Antigravity runtime on session startup for `agy v1.5.21`, along with the exact subset mapping for **`clean`**, **`bare`**, and `clean`'s private **`worker`**.
+This document provides the **verbatim Turn-0 context** injected by the Google Antigravity runtime on session startup for `agy v1.5.24`, along with the exact subset mapping for **`clean`**, **`bare`**, and `clean`'s private **`worker`**.
 
 Interactive visualizer: [Live Web App](https://eggmasonvalue.github.io/antigravity-agents/) ([`docs/index.html`](index.html))
 
 ---
 
-## 1. Token Accounting Summary (`agy v1.5.21`)
+## 1. Token Accounting Summary (`agy v1.5.24`)
 
-Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 'PONG' and nothing else"`:
+Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 | Profile | Base Tokens | Delta vs Default | Tools Declared | System Prompt & Customizations |
 | :--- | :---: | :---: | :---: | :--- |
-| **Default Agent** | `11,381` | Baseline | 15 tools | All 10 built-in XML blocks + 6 built-in skills + active user skills/plugins & subagents |
-| **`clean`** | `6,535` | `-4,846` (`-42.6%`) | 7 tools | 6 core XML blocks (`<user_information>`, `<skills>`, `<messaging>`, `<artifacts>`, `<guidelines>`, `<communication_style>`, plus `<user_rules>` when present) + `# Principles` + privately scoped `worker`, `run-workflow`, `agy-subagents` + active user skills/plugins |
-| **`bare`** | `2,134` | `-9,247` (`-81.2%`) | 6 tools | Custom `# Principles` only (`excludeDefaultComponents: true`, `inheritMcp: false`) |
+| **Default Agent** | `11,188` | Baseline | 15 tools | All 10 built-in XML blocks + 6 built-in skills + active user skills/plugins & subagents |
+| **`clean`** | `6,565` | `-4,623` (`-41.3%`) | 7 tools | 6 core XML blocks (`<user_information>`, `<skills>`, `<messaging>`, `<artifacts>`, `<guidelines>`, `<communication_style>`, plus `<user_rules>` when present) + `# Principles` + privately scoped `worker`, `run-workflow`, `agy-subagents` + active user skills/plugins |
+| **`bare`** | `2,357` | `-8,831` (`-78.9%`) | 6 tools | Custom `# Principles` only (`excludeDefaultComponents: true`, `inheritMcp: false`) |
 
-*(Note: Default and `clean` inherit the same user-installed global skills/plugins on the benchmark host, so absolute totals vary with your installed skills/MCP. The **`-4,846` token** Default→`clean` built-in reduction and the **`2,134` token** `bare` / `worker` baseline are environment-independent.)*
+*(Note: Default and `clean` inherit the same user-installed global skills/plugins on the benchmark host, so absolute totals vary with your installed skills/MCP. The **`-4,623` token** Default→`clean` built-in reduction and the **`2,357` token** `bare` / `worker` baseline are environment-independent. `bare` grew by +223 tokens from `v1.5.21` due to `edit_file`'s new atomic multi-edit `Edits` schema in `v1.5.22`.)*
 
 ---
 
@@ -25,7 +25,7 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
 | Component | Category | Default | `clean` | `bare` | Status / Mechanism |
 | :--- | :--- | :---: | :---: | :---: | :--- |
 | `read_file` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
-| `edit_file` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
+| `edit_file` | Tool | ✅ | ✅ | ✅ | Retained (Core — gained atomic multi-edit `Edits` in `v1.5.22`) |
 | `write_file` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
 | `run_command` | Tool | ✅ | ✅ | ✅ | Retained (Core — subsumes shell search `rg`/`fd`/`ls`; gained `NotificationTimeoutSeconds` in `v1.5.17`) |
 | `manage_task` | Tool | ✅ | ✅ | ✅ | Retained (Core — auto-attached by harness) |
@@ -55,7 +55,7 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
 
 ---
 
-## 3. Verbatim Tool Declarations (`agy v1.5.21`)
+## 3. Verbatim Tool Declarations (`agy v1.5.24`)
 
 ### Tier 1: Core Tools (6 Tools &bull; In `bare`, `clean`, Default)
 
@@ -81,13 +81,25 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
 ```json
 {
   "name": "edit_file",
-  "description": "Use this tool to edit an existing file. Follow these rules:\n1. Use this tool for a single contiguous block of edits. To edit multiple non-adjacent regions, make separate calls.\n2. Target must exactly match existing file text, including whitespace. Replacement must be a complete drop-in replacement for the Target.\n3. If Target appears multiple times in the file, every occurrence is replaced.",
+  "description": "Use this tool to edit an existing file. Follow these rules:\n1. For one change, set Target and Replacement. To change several separate places in the same file, set Edits to a list of {Target, Replacement} pairs instead and make them all in one call.\n2. Target must exactly match existing file text, including whitespace. Replacement must be a complete drop-in replacement for the Target. No line numbers are needed.\n3. If a Target appears multiple times in the file, every occurrence is replaced. To change only one, include enough surrounding lines to make the Target unique.\n4. Every Target in Edits is located in the file as it is before the call, so edits must not overlap or build on each other; to change neighboring text, put it in one edit. If any edit fails, no edits are applied and every failing edit is reported.",
   "parameters": {
     "type": "OBJECT",
     "properties": {
       "Path": { "type": "STRING", "description": "The absolute path of the file to modify." },
-      "Target": { "type": "STRING", "description": "The exact string to be replaced. This must be the exact character-sequence to be replaced, including whitespace. Be very careful to include any leading whitespace otherwise this will not work at all. If the string appears multiple times in the file, every occurrence is replaced." },
-      "Replacement": { "type": "STRING", "description": "The content to replace the target with. Leave empty to delete the target." },
+      "Target": { "type": "STRING", "description": "The exact string to be replaced, including whitespace. If it appears multiple times in the file, every occurrence is replaced. Required unless Edits is set." },
+      "Replacement": { "type": "STRING", "description": "The content to replace the Target with. Use an empty string to delete the Target. Required unless Edits is set." },
+      "Edits": {
+        "type": "ARRAY",
+        "description": "Several edits to make in this file in one call, instead of Target and Replacement. Every Target is located in the file as it is before this call, so edits must not overlap. If any edit fails, none are applied and every failing edit is reported.",
+        "items": {
+          "type": "OBJECT",
+          "properties": {
+            "Target": { "type": "STRING", "description": "The exact string to be replaced, including whitespace. Every occurrence in the file is replaced." },
+            "Replacement": { "type": "STRING", "description": "The content to replace this Target with. Use an empty string to delete it." }
+          },
+          "required": ["Target", "Replacement"]
+        }
+      },
       "ArtifactMetadata": {
         "type": "OBJECT",
         "description": "Metadata updates if updating an artifact file in the artifact directory. Omit this field when editing non-artifact files. Should be updated if the content is changing meaningfully.",
@@ -99,7 +111,7 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
         "required": ["Summary", "UserFacing", "RequestFeedback"]
       }
     },
-    "required": ["Path", "Target", "Replacement"]
+    "required": ["Path"]
   }
 }
 ```
@@ -388,7 +400,7 @@ Measured with `Gemini 4 Neon (High)` using `agy --output-format json -p "Output 
 
 ---
 
-## 4. Verbatim System Instructions (`agy v1.5.21`)
+## 4. Verbatim System Instructions (`agy v1.5.24`)
 
 ### `<user_information>` (In Default & `clean` &bull; Pruned in `bare`)
 ```xml
@@ -473,7 +485,7 @@ Follow these behavioral guidelines at all times:
 </guidelines>
 <communication_style>
 - Keep your responses concise.
-- Format your responses in github-style markdown.
+- LaTeX math (KaTeX) is rendered only in your direct responses and markdown artifacts (reserve for multi-term equations; escape literal `$` in prose).
 - If you're unsure about the user's intent, ask for clarification rather than making assumptions.
 - You MUST create clickable links for all files you reference. Use github style markdown links with the file:// scheme.
 </communication_style>
