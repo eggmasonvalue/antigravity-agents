@@ -37,7 +37,7 @@ A lean Turn-0 prompt isn't token-golf for its own sake—**it's about *how* it's
 - **No prescriptive system-prompt bloat**: Dropping redundant XML boilerplate and built-in skills leaves high signal-to-noise without stripping what actually matters on your daily driver (`AGENTS.md`/`GEMINI.md`, workspace/user skills, MCP servers).
 - **Zero accidental global pollution**: `clean` (`subagent: false`) and its private bundle (`worker.md` and skills inside `~/.gemini/config/agents/clean/`) never bleed into the Default agent or `bare`. Only `bare` is intentionally exposed as `subagent: true` (`DR-009`) so Default sessions—including surfaces like mobile Remote Control where custom main agents aren't selectable—get a ~2k-token read-write worker on tap.
 
-### Turn-0 Baseline (`agy v1.5.25`)
+### Turn-0 Baseline (`agy v1.5.26`)
 
 ```bash
 # Verify programmatically on your own machine:
@@ -48,11 +48,11 @@ agy --agent bare  --output-format json -p "Output 'PONG' and nothing else"
 
 | Agent Profile | Turn-0 Base Tokens | Delta vs. Default | Role & Composition |
 | :--- | :---: | :---: | :--- |
-| **Default Antigravity** | `11,173` tokens | Baseline | 15 built-in tools + 10 XML prompt sections + 6 built-in skills + active user skills/plugins & subagents |
-| **`clean`** *(Primary)* | **`6,549` tokens** | **-4,624 (-41.4%)** | 6 core tools + `run_workflow`; full rules/skills/MCP; private `worker`, `run-workflow`, & `agy-subagents` |
-| **`bare`** *(Companion)* | **`2,357` tokens** | **-8,816 (-78.9%)** | 6 core tools; `excludeDefaultComponents: true` + `inheritMcp: false`; headless/CI/Default subagent/solo runway |
+| **Default Antigravity** | `11,174` tokens | Baseline | 15 built-in tools + 10 XML prompt sections + 6 built-in skills + active user skills/plugins & subagents |
+| **`clean`** *(Primary)* | **`6,544` tokens** | **-4,630 (-41.4%)** | 6 core tools + `run_workflow`; full rules/skills/MCP; private `worker`, `run-workflow`, & `agy-subagents` |
+| **`bare`** *(Companion)* | **`2,357` tokens** | **-8,817 (-78.9%)** | 6 core tools; `excludeDefaultComponents: true` + `inheritMcp: false`; headless/CI/Default subagent/solo runway |
 
-*(Run `/context` inside any interactive session to inspect your live breakdown. Default and `clean` both inherit your installed global skills/plugins/MCP, so absolute totals scale with your setup—the **`-4,624` token** Default→`clean` built-in cut and **`2,357` token** `bare`/`worker` baseline are environment-independent.)*
+*(Run `/context` inside any interactive session to inspect your live breakdown. Default and `clean` both inherit your installed global skills/plugins/MCP, so absolute totals scale with your setup—the **`-4,630` token** Default→`clean` built-in cut and **`2,357` token** `bare`/`worker` baseline are environment-independent.)*
 
 ### Deep-Dive Documentation & Visualizer
 
