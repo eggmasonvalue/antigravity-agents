@@ -32,7 +32,7 @@ Top-level `await` and `async def` helpers are supported. `CONVERSATION_ID`, `STE
 | :--- | :--- |
 | `phase(name)` | Starts a named UI phase grouping subsequent logs and agent cards. |
 | `log(*args)` | Appends a line to the workflow UI and tool result `Logs:`. |
-| `agent(prompt=None, schema=None, role=None, type_name="worker", workspace="inherit", model=None)` | Defines a lazy worker. `await agent(...)` runs once and returns the parsed `finish` value matching `schema`. `a = agent(...)` then `await a(prompt, schema)` runs sequential turns keeping conversation state (`del a` ends it). |
+| `agent(prompt=None, schema=None, role=None, type_name="worker", workspace="inherit", model=None)` | Defines a lazy worker. `await agent(...)` runs once and returns the parsed `finish` value matching `schema`. `a = agent(...)` then `await a(prompt, schema)` runs sequential turns keeping conversation state (`del a` ends it). After an awaited run finishes (or fails after creating a conversation), `a.conversation_id` holds its ID (`None` before, while in-flight, or if cancelled/timed out). |
 | `parallel(items, fn)` | Runs `fn(item)` concurrently and returns results in item order (cancels siblings if one fails). |
 | `pipeline(items, fn)` | Runs `fn(item)` sequentially in item order. |
 | `await trajectory(last=None, types=None, tools=None, min_index=None, max_index=None)` | Reads earlier parent conversation steps before `run_workflow` started (`step.index`, `.type`, `.status`, `.text`, `.tool`, `.args`, `.output`). |
