@@ -14,7 +14,7 @@ Target `--agent bare` for self-contained subtasks (~2k Turn-0 tokens) or `--agen
 
 ---
 
-## 1. CLI Capability & Parameter Matrix (`agy v1.5.31`)
+## 1. CLI Capability & Parameter Matrix (`agy v1.5.32`)
 
 ### Invocation & Session State
 - `-p, --print "<prompt>"`: Run a single prompt non-interactively to completion.
@@ -32,7 +32,7 @@ Target `--agent bare` for self-contained subtasks (~2k Turn-0 tokens) or `--agen
 ### Execution, Model & Safety Constraints
 - `--mode auto | accept-edits | plan`: Execution mode (`auto` is default in `v1.5.7+`; `plan` for read-only; `accept-edits` to auto-apply workspace edits).
 - `--model <slug>`: Pin an exact model slug (run `agy models` to list).
-- `--effort low | medium | high | xhigh | max`: Set reasoning effort level.
+- `--effort none | low | medium | high | xhigh | max`: Set reasoning effort level.
 - `--sandbox`: Run worker commands inside the OS terminal sandbox.
 - `--print-timeout <dur>`: Optional deadline for print mode (default `0s` = unlimited).
 - `--dangerously-skip-permissions`: Auto-approve tool permission requests in automated runs.
