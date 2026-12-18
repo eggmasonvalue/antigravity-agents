@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Antigravity CLI v1.6.0 — Verbatim Turn-0 Context &amp; Subsets</title>
+  <title>Antigravity CLI v1.6.1 — Verbatim Turn-0 Context &amp; Subsets</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -297,15 +297,15 @@
   <header class="top-bar">
     <div class="top-container">
       <div class="title-block">
-        <h1>ANTIGRAVITY v1.6.0 &mdash; VERBATIM TURN-0 CONTEXT SPECIFICATION</h1>
+        <h1>ANTIGRAVITY v1.6.1 &mdash; VERBATIM TURN-0 CONTEXT SPECIFICATION</h1>
         <p>Raw prompt text &amp; parameter schemas with custom agent subset overlays</p>
       </div>
 
       <div class="controls-row">
         <div class="overlay-controls">
-          <button class="overlay-btn active" data-mode="all" onclick="setOverlay('all')">Default (11,142)</button>
-          <button class="overlay-btn" data-mode="clean" onclick="setOverlay('clean')">clean (6,465)</button>
-          <button class="overlay-btn" data-mode="bare" onclick="setOverlay('bare')">bare (2,357)</button>
+          <button class="overlay-btn active" data-mode="all" onclick="setOverlay('all')">Default (13,161)</button>
+          <button class="overlay-btn" data-mode="clean" onclick="setOverlay('clean')">clean (8,483)</button>
+          <button class="overlay-btn" data-mode="bare" onclick="setOverlay('bare')">bare (4,390)</button>
         </div>
 
         <button class="toggle-all-btn" onclick="toggleAllSections(true)">Expand All</button>
@@ -313,7 +313,7 @@
       </div>
 
       <div class="token-ticker">
-        Active Tokens: <span class="token-val" id="token-count">11,142</span>
+        Active Tokens: <span class="token-val" id="token-count">13,161</span>
         <span id="reduction-pct" style="color: var(--text-muted); margin-left: 6px;">(Baseline)</span>
       </div>
     </div>
@@ -343,14 +343,72 @@
           </summary>
           <pre class="code-view">{
   "name": "read_file",
-  "description": "Read the contents of a text, image, pdf, video, or audio file. Each read returns at most 800 lines or 46080 bytes.",
+  "description": "Read the contents of a file.\n- Each read returns at most 800 lines or 46080 bytes.\n- Files larger than 100 MB cannot be read.\n- This tool supports text, image, document, spreadsheet, audio, and video files.\n- See the options for each file type and their descriptions for their defaults, limits, and available parameters to more precisely control what is extracted from a file.\n\nNote: When the options for a binary file are omitted, this tool returns the first default window using the options' defaults.",
   "parameters": {
     "type": "OBJECT",
     "properties": {
       "Path": { "type": "STRING", "description": "The absolute path of the file to read." },
-      "StartLine": { "type": "INTEGER", "description": "Start line to read (inclusive). Omit to read from the beginning of the file." },
-      "EndLine": { "type": "INTEGER", "description": "End line to read (inclusive). Omit to read until the end of the file, within the per-read limits." },
-      "ByteOffset": { "type": "INTEGER", "description": "Byte offset into the line range. Use to continue reading when content is truncated by the byte limit." }
+      "StartLine": { "type": "INTEGER", "description": "Start line to read (inclusive). Omit to read from the beginning of the file. Only valid for text files; do not set for binary or media files." },
+      "EndLine": { "type": "INTEGER", "description": "End line to read (inclusive). Omit to read until the end of the file, within the per-read limits. Only valid for text files; do not set for binary or media files." },
+      "ByteOffset": { "type": "INTEGER", "description": "Byte offset into the line range. Use to continue reading when content is truncated by the byte limit. Only valid for text files; do not set for binary or media files." },
+      "AudioOptions": {
+        "type": "OBJECT",
+        "description": "Options for audio files (mp3, wav, m4a, aac, ogg, opus, flac). Default window size is 300000 ms (5 min), maximum window size is 1800000 ms (30 min).\n- Omitting both StartTime and EndTime returns the first 300000 ms (5 min).\n- Specifying only one of them returns the 300000 ms (5 min) starting (or ending) at that time.\n- Specifying both allows you to view up to 1800000 ms (30 min) at a time; longer ranges will be truncated.",
+        "properties": {
+          "StartTime": { "type": "INTEGER", "description": "Start time in milliseconds, inclusive. Set without EndTime to view the next 300000 ms (5 min) starting here. Must be less than EndTime." },
+          "EndTime": { "type": "INTEGER", "description": "End time in milliseconds, exclusive. Set without StartTime to view the 300000 ms (5 min) ending here. Must be greater than StartTime." }
+        }
+      },
+      "DocumentOptions": {
+        "type": "OBJECT",
+        "description": "Options for page-based documents (pdf, docx, doc, pptx, ppt, odt, odp). Default window size is 10 pages, maximum window size is 100 pages.\n- Omitting both StartPage and EndPage returns the first 10 pages.\n- Specifying only one of them returns the 10 pages starting (or ending) at that page.\n- Specifying both allows you to view up to 100 pages at a time; longer ranges will be truncated.",
+        "properties": {
+          "StartPage": { "type": "INTEGER", "description": "First page to view, 1-indexed, inclusive. Set without EndPage to view the next 10 pages starting here. Must be less than or equal to EndPage." },
+          "EndPage": { "type": "INTEGER", "description": "Last page to view, 1-indexed, inclusive. Set without StartPage to view the 10 pages ending here. Must be greater than or equal to StartPage." },
+          "ContentLayers": {
+            "type": "ARRAY",
+            "description": "How to present the file's content. Set both to get the text alongside the images.\n- \"page_text\": the extracted text of each page. More efficient but less detail, with no visual information.\n- \"page_image\": an image of each page as a user would see it. Less efficient but higher detail.\nDefaults to \"page_image\".",
+            "items": { "type": "STRING", "enum": ["page_image", "page_text"], "description": "Content layer to extract from a page-based document." }
+          },
+          "MediaResolution": { "type": "STRING", "enum": ["low", "medium", "high"], "description": "Level of detail to use when ContentLayers includes \"page_image\".\n- \"low\": less detail but more efficient.\n- \"medium\": balanced.\n- \"high\": more detail but less efficient.\nDefaults to \"medium\"." }
+        }
+      },
+      "ImageOptions": {
+        "type": "OBJECT",
+        "description": "Options for image files (png, jpeg, webp, heic, heif). The whole image is always returned; MediaResolution controls the level of detail.",
+        "properties": {
+          "MediaResolution": { "type": "STRING", "enum": ["low", "medium", "high"], "description": "Level of detail of the image.\n- \"low\": less detail but more efficient.\n- \"medium\": balanced.\n- \"high\": more detail but less efficient.\nDefaults to \"high\"." }
+        }
+      },
+      "SpreadsheetOptions": {
+        "type": "OBJECT",
+        "description": "Options for spreadsheet files (xlsx, xls, ods). Default window size is 2,000 cells, maximum window size is 20,000 cells.\n- Omitting both SheetIndex and VisibleCells returns all sheets when the workbook fits within 2,000 cells, or the top rows of sheet 1 (up to 2,000 cells) with a summary of the workbook's sheets when larger.\n- Setting SheetIndex without VisibleCells returns the top rows of that sheet, up to 2,000 cells.\n- Specifying VisibleCells allows you to view up to 20,000 cells at a time; larger ranges will be truncated to whole rows.",
+        "properties": {
+          "SheetIndex": { "type": "INTEGER", "description": "Sheet to view, 1-indexed in workbook order. Omit (without VisibleCells) to view all sheets when the workbook fits within 2,000 cells, or sheet 1 with a summary of the workbook's sheets when larger. Defaults to 1 when VisibleCells is set." },
+          "VisibleCells": { "type": "STRING", "description": "Cell range to view in A1 notation (e.g. \"A1:D10\"). Omit to view all sheets when the workbook fits within 2,000 cells, or the top rows of the selected sheet up to 2,000 cells." },
+          "ContentLayers": {
+            "type": "ARRAY",
+            "description": "How to present the sheet's content.\n- \"data\": the cell values. Most efficient.\n- \"formulas\": adds the formula behind each cell.\n- \"visual\": an image of the sheet as a user would see it. Least efficient, but shows layout, formatting, inline images, and any inline charts, which \"data\" only marks by position.\nDefaults to \"data\".",
+            "items": { "type": "STRING", "enum": ["data", "formulas", "visual"], "description": "Content layer to extract from a spreadsheet." }
+          },
+          "MediaResolution": { "type": "STRING", "enum": ["low", "medium", "high"], "description": "Level of detail to use when ContentLayers includes \"visual\".\n- \"low\": less detail but more efficient.\n- \"medium\": balanced.\n- \"high\": more detail but less efficient.\nDefaults to \"medium\"." }
+        }
+      },
+      "VideoOptions": {
+        "type": "OBJECT",
+        "description": "Options for video files (mp4, webm). The window is measured in frames: frames = (EndTime − StartTime) / 1000 × FPS (EndTime − StartTime must cover at least 1 frame at FPS). Default window size is 60 frames, maximum window size is 600 frames.\n- At the default 1 FPS: 60 frames = 1 min, 600 frames = 10 min.\n- At 0.2 FPS: 60 frames = 5 min, 600 frames = 50 min.\n- Omitting both StartTime and EndTime returns the first 60 frames.\n- Specifying only one of them returns the 60 frames starting (or ending) at that time.\n- Specifying both allows you to view up to 600 frames at a time; longer ranges will be truncated.",
+        "properties": {
+          "StartTime": { "type": "INTEGER", "description": "Start time in milliseconds, inclusive. Set without EndTime to view the next 60 frames starting here. Must be less than EndTime." },
+          "EndTime": { "type": "INTEGER", "description": "End time in milliseconds, exclusive. Set without StartTime to view the 60 frames ending here. Must be greater than StartTime." },
+          "FPS": { "type": "NUMBER", "description": "Frames per second to extract. Must be in (0, 24], including fractions (e.g. 0.2 for one frame every 5 s). A lower FPS covers more time per window with less detail; a higher FPS covers less time with more detail. Defaults to 1." },
+          "ContentLayers": {
+            "type": "ARRAY",
+            "description": "How to present the video's content.\n- \"frames\": images sampled at FPS. Shows what is on screen.\n- \"audio\": the audio track.\n- \"transcript\": a timestamped transcript of the speech in the audio track. Cheaper than \"audio\" for skimming long videos.\nDefaults to \"frames\" and \"audio\".",
+            "items": { "type": "STRING", "enum": ["frames", "audio", "transcript"], "description": "Content layer to extract from a video." }
+          },
+          "MediaResolution": { "type": "STRING", "enum": ["low", "medium", "high"], "description": "Level of detail of each frame when ContentLayers includes \"frames\".\n- \"low\": less detail but more efficient.\n- \"medium\": balanced.\n- \"high\": more detail but less efficient.\nDefaults to \"low\"." }
+        }
+      }
     },
     "required": ["Path"]
   }
@@ -953,7 +1011,7 @@ Available subagents:
   </main>
 
   <footer>
-    Antigravity Agents &bull; Verbatim Turn-0 Context (agy v1.6.0) &bull; <a href="https://github.com/eggmasonvalue/antigravity-agents" style="color: var(--text-bright);">GitHub Repository</a>
+    Antigravity Agents &bull; Verbatim Turn-0 Context (agy v1.6.1) &bull; <a href="https://github.com/eggmasonvalue/antigravity-agents" style="color: var(--text-bright);">GitHub Repository</a>
   </footer>
 
   <script>
@@ -966,16 +1024,16 @@ Available subagents:
       const redEl = document.getElementById('reduction-pct');
 
       if (mode === 'all') {
-        tokenEl.textContent = '11,142';
+        tokenEl.textContent = '13,161';
         redEl.textContent = '(Baseline)';
         redEl.style.color = 'var(--text-muted)';
       } else if (mode === 'clean') {
-        tokenEl.textContent = '6,465';
-        redEl.textContent = '(-4,677 / -42.0%)';
+        tokenEl.textContent = '8,483';
+        redEl.textContent = '(-4,678 / -35.5%)';
         redEl.style.color = 'var(--accent-blue)';
       } else if (mode === 'bare') {
-        tokenEl.textContent = '2,357';
-        redEl.textContent = '(-8,785 / -78.8%)';
+        tokenEl.textContent = '4,390';
+        redEl.textContent = '(-8,771 / -66.6%)';
         redEl.style.color = 'var(--accent-green)';
       }
 
