@@ -1,22 +1,22 @@
-# Antigravity CLI Turn-0 Context Specification (`v1.6.0`)
+# Antigravity CLI Turn-0 Context Specification (`v1.6.1`)
 
-This document provides the **verbatim Turn-0 context** injected by the Google Antigravity runtime on session startup for `agy v1.6.0`, along with the exact subset mapping for **`clean`**, **`bare`**, and `clean`'s private **`worker`**.
+This document provides the **verbatim Turn-0 context** injected by the Google Antigravity runtime on session startup for `agy v1.6.1`, along with the exact subset mapping for **`clean`**, **`bare`**, and `clean`'s private **`worker`**.
 
 Interactive visualizer: [Live Web App](https://eggmasonvalue.github.io/antigravity-agents/) ([`docs/index.html`](index.html))
 
 ---
 
-## 1. Token Accounting Summary (`agy v1.6.0`)
+## 1. Token Accounting Summary (`agy v1.6.1`)
 
 Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 | Profile | Base Tokens | Delta vs Default | Tools Declared | System Prompt & Customizations |
 | :--- | :---: | :---: | :---: | :--- |
-| **Default Agent** | `11,142` | Baseline | 15 tools | All 10 built-in XML blocks + 6 built-in skills + active user skills/plugins & subagents |
-| **`clean`** | `6,465` | `-4,677` (`-42.0%`) | 7 tools | 6 core XML blocks (`<user_information>`, `<skills>`, `<messaging>`, `<artifacts>`, `<guidelines>`, `<communication_style>`, plus `<user_rules>` when present) + `# Principles` + privately scoped `worker`, `run-workflow`, `agy-subagents` + active user skills/plugins |
-| **`bare`** | `2,357` | `-8,785` (`-78.8%`) | 6 tools | Custom `# Principles` only (`excludeDefaultComponents: true`, `inheritMcp: false`) |
+| **Default Agent** | `13,161` | Baseline | 15 tools | All 10 built-in XML blocks + 6 built-in skills + active user skills/plugins & subagents |
+| **`clean`** | `8,483` | `-4,678` (`-35.5%`) | 7 tools | 6 core XML blocks (`<user_information>`, `<skills>`, `<messaging>`, `<artifacts>`, `<guidelines>`, `<communication_style>`, plus `<user_rules>` when present) + `# Principles` + privately scoped `worker`, `run-workflow`, `agy-subagents` + active user skills/plugins |
+| **`bare`** | `4,390` | `-8,771` (`-66.6%`) | 6 tools | Custom `# Principles` only (`excludeDefaultComponents: true`, `inheritMcp: false`) |
 
-*(Note: Default and `clean` inherit the same user-installed global skills/plugins on the benchmark host, so absolute totals vary with your installed skills/MCP. The **`-4,677` token** Default→`clean` built-in reduction and the **`2,357` token** `bare` / `worker` baseline are environment-independent. `bare` grew by +223 tokens from `v1.5.21` due to `edit_file`'s new atomic multi-edit `Edits` schema in `v1.5.22`.)*
+*(Note: Default and `clean` inherit the same user-installed global skills/plugins on the benchmark host, so absolute totals vary with your installed skills/MCP. The **`-4,678` token** Default→`clean` built-in reduction and the **`4,390` token** `bare` / `worker` baseline are environment-independent. `bare` grew by +2,033 tokens from `v1.6.0` due to `read_file`'s new multimodal `AudioOptions`, `DocumentOptions`, `ImageOptions`, `SpreadsheetOptions`, and `VideoOptions` schemas in `v1.6.1`.)*
 
 ---
 
@@ -24,7 +24,7 @@ Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 | Component | Category | Default | `clean` | `bare` | Status / Mechanism |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| `read_file` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
+| `read_file` | Tool | ✅ | ✅ | ✅ | Retained (Core — gained multimodal `DocumentOptions`, `SpreadsheetOptions`, `VideoOptions`, `AudioOptions`, `ImageOptions` in `v1.6.1`) |
 | `edit_file` | Tool | ✅ | ✅ | ✅ | Retained (Core — gained atomic multi-edit `Edits` in `v1.5.22`) |
 | `write_file` | Tool | ✅ | ✅ | ✅ | Retained (Core) |
 | `run_command` | Tool | ✅ | ✅ | ✅ | Retained (Core — subsumes shell search `rg`/`fd`/`ls`; gained `NotificationTimeoutSeconds` in `v1.5.17`) |
@@ -55,7 +55,7 @@ Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 ---
 
-## 3. Verbatim Tool Declarations (`agy v1.6.0`)
+## 3. Verbatim Tool Declarations (`agy v1.6.1`)
 
 ### Tier 1: Core Tools (6 Tools &bull; In `bare`, `clean`, Default)
 
@@ -63,14 +63,72 @@ Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 ```json
 {
   "name": "read_file",
-  "description": "Read the contents of a text, image, pdf, video, or audio file. Each read returns at most 800 lines or 46080 bytes.",
+  "description": "Read the contents of a file.\n- Each read returns at most 800 lines or 46080 bytes.\n- Files larger than 100 MB cannot be read.\n- This tool supports text, image, document, spreadsheet, audio, and video files.\n- See the options for each file type and their descriptions for their defaults, limits, and available parameters to more precisely control what is extracted from a file.\n\nNote: When the options for a binary file are omitted, this tool returns the first default window using the options' defaults.",
   "parameters": {
     "type": "OBJECT",
     "properties": {
       "Path": { "type": "STRING", "description": "The absolute path of the file to read." },
-      "StartLine": { "type": "INTEGER", "description": "Start line to read (inclusive). Omit to read from the beginning of the file." },
-      "EndLine": { "type": "INTEGER", "description": "End line to read (inclusive). Omit to read until the end of the file, within the per-read limits." },
-      "ByteOffset": { "type": "INTEGER", "description": "Byte offset into the line range. Use to continue reading when content is truncated by the byte limit." }
+      "StartLine": { "type": "INTEGER", "description": "Start line to read (inclusive). Omit to read from the beginning of the file. Only valid for text files; do not set for binary or media files." },
+      "EndLine": { "type": "INTEGER", "description": "End line to read (inclusive). Omit to read until the end of the file, within the per-read limits. Only valid for text files; do not set for binary or media files." },
+      "ByteOffset": { "type": "INTEGER", "description": "Byte offset into the line range. Use to continue reading when content is truncated by the byte limit. Only valid for text files; do not set for binary or media files." },
+      "AudioOptions": {
+        "type": "OBJECT",
+        "description": "Options for audio files (mp3, wav, m4a, aac, ogg, opus, flac). Default window size is 300000 ms (5 min), maximum window size is 1800000 ms (30 min).\n- Omitting both StartTime and EndTime returns the first 300000 ms (5 min).\n- Specifying only one of them returns the 300000 ms (5 min) starting (or ending) at that time.\n- Specifying both allows you to view up to 1800000 ms (30 min) at a time; longer ranges will be truncated.",
+        "properties": {
+          "StartTime": { "type": "INTEGER", "description": "Start time in milliseconds, inclusive. Set without EndTime to view the next 300000 ms (5 min) starting here. Must be less than EndTime." },
+          "EndTime": { "type": "INTEGER", "description": "End time in milliseconds, exclusive. Set without StartTime to view the 300000 ms (5 min) ending here. Must be greater than StartTime." }
+        }
+      },
+      "DocumentOptions": {
+        "type": "OBJECT",
+        "description": "Options for page-based documents (pdf, docx, doc, pptx, ppt, odt, odp). Default window size is 10 pages, maximum window size is 100 pages.\n- Omitting both StartPage and EndPage returns the first 10 pages.\n- Specifying only one of them returns the 10 pages starting (or ending) at that page.\n- Specifying both allows you to view up to 100 pages at a time; longer ranges will be truncated.",
+        "properties": {
+          "StartPage": { "type": "INTEGER", "description": "First page to view, 1-indexed, inclusive. Set without EndPage to view the next 10 pages starting here. Must be less than or equal to EndPage." },
+          "EndPage": { "type": "INTEGER", "description": "Last page to view, 1-indexed, inclusive. Set without StartPage to view the 10 pages ending here. Must be greater than or equal to StartPage." },
+          "ContentLayers": {
+            "type": "ARRAY",
+            "description": "How to present the file's content. Set both to get the text alongside the images.\n- \"page_text\": the extracted text of each page. More efficient but less detail, with no visual information.\n- \"page_image\": an image of each page as a user would see it. Less efficient but higher detail.\nDefaults to \"page_image\".",
+            "items": { "type": "STRING", "enum": ["page_image", "page_text"], "description": "Content layer to extract from a page-based document." }
+          },
+          "MediaResolution": { "type": "STRING", "enum": ["low", "medium", "high"], "description": "Level of detail to use when ContentLayers includes \"page_image\".\n- \"low\": less detail but more efficient.\n- \"medium\": balanced.\n- \"high\": more detail but less efficient.\nDefaults to \"medium\"." }
+        }
+      },
+      "ImageOptions": {
+        "type": "OBJECT",
+        "description": "Options for image files (png, jpeg, webp, heic, heif). The whole image is always returned; MediaResolution controls the level of detail.",
+        "properties": {
+          "MediaResolution": { "type": "STRING", "enum": ["low", "medium", "high"], "description": "Level of detail of the image.\n- \"low\": less detail but more efficient.\n- \"medium\": balanced.\n- \"high\": more detail but less efficient.\nDefaults to \"high\"." }
+        }
+      },
+      "SpreadsheetOptions": {
+        "type": "OBJECT",
+        "description": "Options for spreadsheet files (xlsx, xls, ods). Default window size is 2,000 cells, maximum window size is 20,000 cells.\n- Omitting both SheetIndex and VisibleCells returns all sheets when the workbook fits within 2,000 cells, or the top rows of sheet 1 (up to 2,000 cells) with a summary of the workbook's sheets when larger.\n- Setting SheetIndex without VisibleCells returns the top rows of that sheet, up to 2,000 cells.\n- Specifying VisibleCells allows you to view up to 20,000 cells at a time; larger ranges will be truncated to whole rows.",
+        "properties": {
+          "SheetIndex": { "type": "INTEGER", "description": "Sheet to view, 1-indexed in workbook order. Omit (without VisibleCells) to view all sheets when the workbook fits within 2,000 cells, or sheet 1 with a summary of the workbook's sheets when larger. Defaults to 1 when VisibleCells is set." },
+          "VisibleCells": { "type": "STRING", "description": "Cell range to view in A1 notation (e.g. \"A1:D10\"). Omit to view all sheets when the workbook fits within 2,000 cells, or the top rows of the selected sheet up to 2,000 cells." },
+          "ContentLayers": {
+            "type": "ARRAY",
+            "description": "How to present the sheet's content.\n- \"data\": the cell values. Most efficient.\n- \"formulas\": adds the formula behind each cell.\n- \"visual\": an image of the sheet as a user would see it. Least efficient, but shows layout, formatting, inline images, and any inline charts, which \"data\" only marks by position.\nDefaults to \"data\".",
+            "items": { "type": "STRING", "enum": ["data", "formulas", "visual"], "description": "Content layer to extract from a spreadsheet." }
+          },
+          "MediaResolution": { "type": "STRING", "enum": ["low", "medium", "high"], "description": "Level of detail to use when ContentLayers includes \"visual\".\n- \"low\": less detail but more efficient.\n- \"medium\": balanced.\n- \"high\": more detail but less efficient.\nDefaults to \"medium\"." }
+        }
+      },
+      "VideoOptions": {
+        "type": "OBJECT",
+        "description": "Options for video files (mp4, webm). The window is measured in frames: frames = (EndTime − StartTime) / 1000 × FPS (EndTime − StartTime must cover at least 1 frame at FPS). Default window size is 60 frames, maximum window size is 600 frames.\n- At the default 1 FPS: 60 frames = 1 min, 600 frames = 10 min.\n- At 0.2 FPS: 60 frames = 5 min, 600 frames = 50 min.\n- Omitting both StartTime and EndTime returns the first 60 frames.\n- Specifying only one of them returns the 60 frames starting (or ending) at that time.\n- Specifying both allows you to view up to 600 frames at a time; longer ranges will be truncated.",
+        "properties": {
+          "StartTime": { "type": "INTEGER", "description": "Start time in milliseconds, inclusive. Set without EndTime to view the next 60 frames starting here. Must be less than EndTime." },
+          "EndTime": { "type": "INTEGER", "description": "End time in milliseconds, exclusive. Set without StartTime to view the 60 frames ending here. Must be greater than StartTime." },
+          "FPS": { "type": "NUMBER", "description": "Frames per second to extract. Must be in (0, 24], including fractions (e.g. 0.2 for one frame every 5 s). A lower FPS covers more time per window with less detail; a higher FPS covers less time with more detail. Defaults to 1." },
+          "ContentLayers": {
+            "type": "ARRAY",
+            "description": "How to present the video's content.\n- \"frames\": images sampled at FPS. Shows what is on screen.\n- \"audio\": the audio track.\n- \"transcript\": a timestamped transcript of the speech in the audio track. Cheaper than \"audio\" for skimming long videos.\nDefaults to \"frames\" and \"audio\".",
+            "items": { "type": "STRING", "enum": ["frames", "audio", "transcript"], "description": "Content layer to extract from a video." }
+          },
+          "MediaResolution": { "type": "STRING", "enum": ["low", "medium", "high"], "description": "Level of detail of each frame when ContentLayers includes \"frames\".\n- \"low\": less detail but more efficient.\n- \"medium\": balanced.\n- \"high\": more detail but less efficient.\nDefaults to \"low\"." }
+        }
+      }
     },
     "required": ["Path"]
   }
@@ -400,7 +458,7 @@ Measured with `agy --output-format json -p "Output 'PONG' and nothing else"`:
 
 ---
 
-## 4. Verbatim System Instructions (`agy v1.6.0`)
+## 4. Verbatim System Instructions (`agy v1.6.1`)
 
 ### `<user_information>` (In Default & `clean` &bull; Pruned in `bare`)
 ```xml
