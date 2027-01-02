@@ -1,6 +1,6 @@
 ---
 name: bare
-description: Bare-metal read-write executor (~2k Turn-0 tokens; no MCP, skills, or repo rules inherited). Ideal for headless/CI runs, solo runway, or lean subagent/workflow workers—include explicit paths and relevant conventions in the brief.
+description: Bare-metal read-write executor (no MCP, skills, or repo rules inherited). Ideal for headless/CI runs, solo runway, or lean subagent/workflow workers—include explicit paths and relevant conventions in the brief.
 mainAgent: true
 subagent: true
 model: inherit
